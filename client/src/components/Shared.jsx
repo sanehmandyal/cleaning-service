@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Check, ChevronDown, Star } from 'lucide-react';
 import { api } from '../api.js';
+import { resolveImageUrl, getLocalWebpUrl, FALLBACK_IMAGE } from '../config/images.js';
 
 export function StarRating({ rating = 5, size = 16 }) {
   return (
@@ -50,17 +51,75 @@ export const Checklist = ({ items = [] }) => (
 
 export const Paragraphs = ({ text }) => String(text || '').split(/\n{2,}/).filter(Boolean).map((p, i) => <p key={i} className="mt-4 leading-relaxed">{p}</p>);
 
-export function Img({ src, alt, className = '', eager = false, w = 1200, h = 675 }) {
-  if (!src) return null;
-  return <img src={src} alt={alt || ''} width={w} height={h} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" className={className} />;
+/**
+ * Reusable image component with WebP optimization, responsive Cloudinary URLs,
+ * proper lazy loading, aspect-ratio stability, and broken-URL error fallback.
+ */
+export function SmartImage({
+  src,
+  fallbackSrc = FALLBACK_IMAGE,
+  alt = '',
+  className = '',
+  objectPosition,
+  eager = false,
+  w = 1200,
+  h = 750,
+}) {
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+    setLoaded(false);
+  }, [src]);
+
+  if (!src && !fallbackSrc) return null;
+
+  const activeRaw = failed ? fallbackSrc : (src || fallbackSrc);
+  const resolvedSrc = resolveImageUrl(activeRaw, { width: w });
+  const webpSrc = getLocalWebpUrl(activeRaw);
+  const style = objectPosition ? { objectPosition } : undefined;
+
+  const imgEl = (
+    <img
+      src={resolvedSrc}
+      alt={alt || ''}
+      width={w}
+      height={h}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      decoding="async"
+      style={style}
+      onLoad={() => setLoaded(true)}
+      onError={() => {
+        if (!failed && fallbackSrc && activeRaw !== fallbackSrc) {
+          setFailed(true);
+        }
+        setLoaded(true);
+      }}
+      className={`${className} transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-90'}`}
+    />
+  );
+
+  if (webpSrc) {
+    return (
+      <picture className="contents">
+        <source srcSet={webpSrc} type="image/webp" />
+        {imgEl}
+      </picture>
+    );
+  }
+  return imgEl;
 }
+
+export const Img = SmartImage;
 
 export function EnquiryForm({ type = 'contact', serviceSlug = '', areaSlug = '', services = [], compact = false }) {
   const { pathname, search } = useLocation();
   const searchParams = new URLSearchParams(search);
   const initialService = serviceSlug || searchParams.get('service') || '';
   const [f, setF] = useState({ name: '', phone: '', email: '', serviceSlug: initialService, areaSlug, preferredDate: '', message: '', website: '' });
-  
+
   useEffect(() => {
     if (initialService) setF((prev) => ({ ...prev, serviceSlug: initialService }));
   }, [initialService]);
@@ -93,7 +152,6 @@ export function EnquiryForm({ type = 'contact', serviceSlug = '', areaSlug = '',
         {type === 'booking' && <label className="block text-sm font-medium">Preferred date<input className="input mt-1" type="date" value={f.preferredDate} onChange={set('preferredDate')} /></label>}
       </div>
       <label className="block text-sm font-medium">Details<textarea className="input mt-1" rows={4} maxLength={3000} value={f.message} onChange={set('message')} placeholder="Property type, size, and anything we should know" /></label>
-      {/* honeypot: hidden from people, bots fill it */}
       <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="website" value={f.website} onChange={set('website')} />
       {st.s === 'error' && <p role="alert" className="text-sm text-red-600">{st.err}</p>}
       <button className="btn btn-primary w-full sm:w-auto" disabled={st.s === 'sending'}>{st.s === 'sending' ? 'Sending…' : type === 'booking' ? 'Request booking' : type === 'quote' ? 'Get my free quote' : 'Send enquiry'}</button>

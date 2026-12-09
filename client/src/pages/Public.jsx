@@ -38,36 +38,51 @@ import {
 } from 'lucide-react';
 import { useApi, usePageMeta } from '../hooks.js';
 import { useSettings } from '../components/Layout.jsx';
-import { Loading, Missing, Breadcrumbs, Faqs, Checklist, Paragraphs, Img, EnquiryForm, StarRating } from '../components/Shared.jsx';
-import { servicesData, areasData, blogData } from '../data.js';
+import { Loading, Missing, Breadcrumbs, Faqs, Checklist, Paragraphs, Img, SmartImage, EnquiryForm, StarRating } from '../components/Shared.jsx';
+import { servicesData, areasData, blogData, defaultHomeContent, defaultAboutContent } from '../data.js';
 
-export const Hero = ({ h1, sub, badge, children }) => (
+export const Hero = ({ h1, sub, badge, bgImage, bgAlt, objectPosition = 'center 25%', children }) => (
   <section className="relative overflow-hidden bg-gradient-to-br from-navy-900 via-navy-800 to-brand text-white py-14 sm:py-20">
-    <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
+    {bgImage ? (
+      <>
+        <SmartImage
+          src={bgImage}
+          alt={bgAlt || h1 || 'Professional cleaning service team'}
+          eager
+          w={1920}
+          h={1200}
+          objectPosition={objectPosition}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-navy-900/90 via-navy-900/80 to-navy-900/55" />
+      </>
+    ) : (
+      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
+    )}
     <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
       {badge && (
-        <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-blue-100 backdrop-blur-md mb-4 border border-white/15">
+        <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-blue-100 backdrop-blur-md mb-4 border border-white/20">
           <Sparkles size={14} className="text-amber-300" />
           <span>{badge}</span>
         </div>
       )}
-      <h1 className="max-w-3xl text-3xl font-extrabold text-white sm:text-4xl md:text-5xl tracking-tight leading-tight">{h1}</h1>
-      {sub && <p className="mt-4 max-w-2xl text-base text-blue-100 sm:text-lg leading-relaxed">{sub}</p>}
+      <h1 className="max-w-3xl text-3xl font-extrabold text-white sm:text-4xl md:text-5xl tracking-tight leading-tight drop-shadow-sm">{h1}</h1>
+      {sub && <p className="mt-4 max-w-2xl text-base text-blue-50 sm:text-lg leading-relaxed">{sub}</p>}
       {children}
     </div>
   </section>
 );
 
-export const Ctas = () => (
+export const Ctas = ({ primaryText = 'Book a Cleaning', primaryLink = '/book-cleaning', secondaryText = 'Get a Free Quote', secondaryLink = '/get-a-quote' }) => (
   <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-    <Link to="/book-cleaning" className="btn btn-primary shadow-lg shadow-brand/30">
-      Book a Cleaning <ArrowRight size={16} />
+    <Link to={primaryLink} className="btn btn-primary shadow-lg shadow-brand/30">
+      {primaryText} <ArrowRight size={16} />
     </Link>
-    <Link to="/pricing" className="btn btn-outline">
+    <Link to="/pricing" className="btn btn-outline bg-navy-900/30 backdrop-blur-sm">
       View Pricing & Packages
     </Link>
-    <Link to="/get-a-quote" className="btn bg-white/10 hover:bg-white/20 text-white border-0">
-      Get a Free Quote
+    <Link to={secondaryLink} className="btn bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-sm">
+      {secondaryText}
     </Link>
   </div>
 );
@@ -313,75 +328,38 @@ export function InteractivePriceCalculator() {
 // SECTION 2: REAL TRANSFORMATIONS (BEFORE & AFTER SHOWCASE)
 // -------------------------------------------------------------
 export function BeforeAfterShowcase() {
-  const [activeTab, setActiveTab] = useState('kitchen');
-
-  const cases = {
-    kitchen: {
-      title: 'Kitchen & Cooktop Degreasing',
-      room: 'Gourmet Kitchen Reset',
-      desc: 'Heavy burnt-on oil and grease deposits across commercial gas burners and marble backsplash removed without scratching enamel.',
-      time: '2.5 Hours',
-      method: 'Citrus-based bio-enzyme degreaser + 0000 bronze wool polishing',
-      result: 'Mirrored finish with 100% degreased surfaces & sealed grout',
-      image: '/images/gallery-kitchen-1.jpg',
-      beforeTag: 'Baked grease, cloudy granite & dirty burner caps',
-      afterTag: 'Sanitized marble, polished chrome & spotless range'
-    },
-    bathroom: {
-      title: 'Shower Glass & Tile Descaling',
-      room: 'Master Bathroom Spa Clean',
-      desc: 'Thick white calcium water rings and soap scum etched into frameless glass shower walls descaled to absolute transparency.',
-      time: '3.0 Hours',
-      method: 'Organic citric descaler + non-abrasive diamond glass pads',
-      result: 'Streak-free clarity with water-repellent protective barrier',
-      image: '/images/gallery-bath-1.jpg',
-      beforeTag: 'Cloudy glass, discolored grout & mineral stained faucets',
-      afterTag: 'Crystal-clear glass enclosure & mirror-shine fixtures'
-    },
-    living: {
-      title: 'Hardwood Conditioning & Living Space',
-      room: 'Open-Concept Living Room',
-      desc: 'High-traffic scuffs, pet hair embedded in floor seams, and dull finish revitalized with hospital-grade HEPA vacuuming and pH-neutral polish.',
-      time: '2.0 Hours',
-      method: 'Dual-action HEPA extraction + natural botanical floor conditioner',
-      result: 'Gleaming, non-slippery satin sheen with zero sticky residue',
-      image: '/images/gallery-living-1.jpg',
-      beforeTag: 'Dull traffic lanes, pet dander & dusty baseboard edges',
-      afterTag: 'Restored natural wood luster & allergen-free air'
-    },
-    moveout: {
-      title: 'End-of-Tenancy Apartment Reset',
-      room: 'Full 2-Bedroom Rental Handover',
-      desc: 'Exhaustive top-to-bottom clean of an empty rental unit including inside all cabinets, drawers, closets, and appliances.',
-      time: '5.0 Hours',
-      method: '50-Point Deposit-Guarantee Inspection Protocol',
-      result: '100% full deposit returned on first landlord walkthrough',
-      image: '/images/gallery-kitchen-2.jpg',
-      beforeTag: 'Empty unit dust, marked walls & dirty appliance interiors',
-      afterTag: 'Showroom condition ready for next tenant inspection'
-    }
-  };
-
-  const curr = cases[activeTab];
+  const st = useSettings();
+  const hc = st.homeContent || defaultHomeContent;
+  const items = Array.isArray(hc.transformations) && hc.transformations.length > 0
+    ? hc.transformations
+    : defaultHomeContent.transformations;
+  const [activeId, setActiveId] = useState(items[0]?.id || 'kitchen');
+  const curr = items.find((x) => x.id === activeId) || items[0];
 
   return (
     <section className="bg-slate-50 py-16 sm:py-20 border-y border-slate-200">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <span className="text-brand font-semibold text-xs uppercase tracking-wider">Proof of Craftsmanship</span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-1">Real Transformations: Before & After</h2>
-          <p className="mt-2 text-slate-600 text-sm">See the tangible difference our certified technicians deliver in actual homes and commercial offices.</p>
+          <span className="text-brand font-semibold text-xs uppercase tracking-wider">
+            {hc.transformationsBadge || 'Proof of Craftsmanship'}
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-1">
+            {hc.transformationsHeading || 'Real Transformations: Before & After'}
+          </h2>
+          <p className="mt-2 text-slate-600 text-sm">
+            {hc.transformationsSubheading || 'See the tangible difference our certified technicians deliver in actual homes and commercial offices.'}
+          </p>
         </div>
 
         {/* Tab Selector */}
         <div className="flex flex-wrap gap-2 justify-center mb-8">
-          {Object.entries(cases).map(([k, v]) => (
+          {items.map((v) => (
             <button
-              key={k}
+              key={v.id}
               type="button"
-              onClick={() => setActiveTab(k)}
+              onClick={() => setActiveId(v.id)}
               className={`rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition ${
-                activeTab === k
+                curr?.id === v.id
                   ? 'bg-navy-900 text-white shadow-lg'
                   : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
               }`}
@@ -392,21 +370,24 @@ export function BeforeAfterShowcase() {
         </div>
 
         {/* Card Showcase */}
-        <div className="rounded-3xl bg-white border border-slate-200 shadow-xl overflow-hidden grid lg:grid-cols-12 items-center">
-          <div className="lg:col-span-7 relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-slate-100">
-            <img
-              src={curr.image}
-              alt={curr.title}
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute top-4 left-4 bg-navy-900/90 text-white text-xs font-bold px-3 py-1.5 rounded-lg backdrop-blur-md">
-              AFTER · SparkleClean Standard
+        {curr && (
+          <div className="rounded-3xl bg-white border border-slate-200 shadow-xl overflow-hidden grid lg:grid-cols-12 items-center">
+            <div className="lg:col-span-7 relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-slate-100">
+              <SmartImage
+                src={curr.image}
+                alt={curr.imageAlt || curr.title}
+                w={1400}
+                h={875}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute top-4 left-4 bg-navy-900/90 text-white text-xs font-bold px-3 py-1.5 rounded-lg backdrop-blur-md">
+                AFTER · SparkleClean Standard
+              </div>
+              <div className="absolute bottom-3 left-3 right-3 bg-white/95 backdrop-blur-md rounded-xl p-3 border border-slate-200 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4 text-xs">
+                <span className="font-semibold text-rose-600">Before: {curr.beforeTag}</span>
+                <span className="font-semibold text-emerald-600">After: {curr.afterTag}</span>
+              </div>
             </div>
-            <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md rounded-xl p-3 border border-slate-200 shadow-md flex items-center justify-between text-xs">
-              <span className="font-semibold text-rose-600">Before: {curr.beforeTag}</span>
-              <span className="font-semibold text-emerald-600">After: {curr.afterTag}</span>
-            </div>
-          </div>
 
           <div className="lg:col-span-5 p-6 sm:p-10 space-y-6">
             <div>
@@ -446,6 +427,7 @@ export function BeforeAfterShowcase() {
             </div>
           </div>
         </div>
+        )}
       </div>
     </section>
   );
@@ -712,56 +694,61 @@ export function CleanerVettingProcess() {
 // SECTION 6: COMMERCIAL & OFFICE SPECIALIZATION
 // -------------------------------------------------------------
 export function CommercialOfficeFocus() {
+  const st = useSettings();
+  const cs = st.homeContent?.commercialSection || defaultHomeContent.commercialSection;
+  const features = Array.isArray(cs.features) && cs.features.length > 0
+    ? cs.features
+    : defaultHomeContent.commercialSection.features;
+
   return (
     <section className="bg-navy-900 text-white py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-12 lg:grid-cols-2 items-center">
           <div>
             <span className="text-brand-100 font-semibold text-xs uppercase tracking-wider bg-white/10 px-3 py-1.5 rounded-full border border-white/15">
-              Corporate & Facility Care
+              {cs.badge || 'Corporate & Facility Care'}
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-4 leading-tight">
-              Discreet, Dependable Commercial Office Janitorial Contracts
+              {cs.heading || 'Discreet, Dependable Commercial Office Janitorial Contracts'}
             </h2>
             <p className="mt-4 text-blue-100 text-base leading-relaxed">
-              We understand that a clean workplace boosts productivity, reduces team sick days, and leaves a memorable impression on visiting clients. Our commercial crews operate silently around your business hours.
+              {cs.desc}
             </p>
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {[
-                ['After-Hours Access', 'Key, lockbox, and alarm code protocols. Cleaned while your staff rests.'],
-                ['Signed Employee NDAs', 'All commercial staff sign strict confidentiality and non-disclosure agreements.'],
-                ['Digital Inspection Logs', 'Time-stamped audit reports and checklists emailed to your office manager.'],
-                ['Restocking & Supplies', 'We manage and restock hand soaps, paper towels, and bin liners automatically.']
-              ].map(([t, d]) => (
-                <div key={t} className="rounded-2xl bg-white/5 border border-white/10 p-4">
+              {features.map((f) => (
+                <div key={f.title} className="rounded-2xl bg-white/5 border border-white/10 p-4">
                   <p className="font-bold text-white text-sm flex items-center gap-2">
-                    <CheckCircle2 size={16} className="text-brand-100" /> {t}
+                    <CheckCircle2 size={16} className="text-brand-100" /> {f.title}
                   </p>
-                  <p className="text-xs text-slate-300 mt-1 leading-relaxed">{d}</p>
+                  <p className="text-xs text-slate-300 mt-1 leading-relaxed">{f.desc}</p>
                 </div>
               ))}
             </div>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link to="/get-a-quote?service=office-cleaning" className="btn btn-primary">
-                Schedule Facility Walkthrough
+              <Link to={cs.ctaPrimaryLink || '/get-a-quote?service=office-cleaning'} className="btn btn-primary">
+                {cs.ctaPrimaryText || 'Schedule Facility Walkthrough'}
               </Link>
-              <Link to="/services/office-cleaning" className="btn btn-outline">
-                Office Service Details
+              <Link to={cs.ctaSecondaryLink || '/services/office-cleaning'} className="btn btn-outline">
+                {cs.ctaSecondaryText || 'Office Service Details'}
               </Link>
             </div>
           </div>
           <div className="relative">
-            <div className="aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl border-2 border-white/10">
-              <img
-                src="/images/service-office.jpg"
-                alt="Spotless corporate office conference room"
+            <div className="aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl border-2 border-white/10 bg-navy-800">
+              <SmartImage
+                src={cs.image || '/images/commercial-facility.jpg'}
+                alt={cs.imageAlt || 'Spotless modern corporate office corridor with glass partitions and polished flooring'}
+                w={1068}
+                h={801}
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="absolute -bottom-6 -right-6 rounded-2xl bg-brand p-5 text-white shadow-xl max-w-xs hidden sm:block">
-              <p className="text-2xl font-black">45+ Companies</p>
-              <p className="text-xs text-blue-100 mt-1">Trust SparkleClean Pro for nightly & weekly facility maintenance.</p>
-            </div>
+            {cs.statNumber && (
+              <div className="mt-4 sm:mt-0 sm:absolute sm:-bottom-6 sm:-right-6 rounded-2xl bg-brand p-5 text-white shadow-xl sm:max-w-xs">
+                <p className="text-2xl font-black">{cs.statNumber}</p>
+                <p className="text-xs text-blue-100 mt-1">{cs.statLabel}</p>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1454,32 +1441,7 @@ export function AdminPanelSection() {
 // RECENT BLOG & EXPERT GUIDES
 // -------------------------------------------------------------
 export function RecentBlogSection({ blogs }) {
-  const articles = blogs && blogs.length > 0 ? blogs.slice(0, 3) : [
-    {
-      slug: 'deep-clean-checklist-for-allergies',
-      title: 'The Ultimate Deep Cleaning Checklist for Seasonal Allergy Relief',
-      excerpt: 'Discover the exact room-by-room dusting and HEPA filtration steps needed to eliminate pollen, pet dander, and dust mites.',
-      heroImage: '/images/blog-deepclean.jpg',
-      author: 'SparkleClean Team',
-      publishedAt: '2026-10-15'
-    },
-    {
-      slug: 'tenant-move-out-cleaning-guide',
-      title: 'Tenant Guide: How to Guarantee Your 100% Security Deposit Return',
-      excerpt: 'The critical kitchen appliance, bathroom limescale, and baseboard items that landlord inspection audits scrutinize.',
-      heroImage: '/images/blog-moveout.jpg',
-      author: 'Sarah Jenkins',
-      publishedAt: '2026-10-02'
-    },
-    {
-      slug: 'green-cleaning-science',
-      title: 'The Science of Green Chemistry: Why Plant Enzymes Outperform Bleach',
-      excerpt: 'How modern plant-derived biosurfactants dissolve hardened oils and protein grime without caustic VOC vapors.',
-      heroImage: '/images/blog-ecoclean.jpg',
-      author: 'Marcus Chen',
-      publishedAt: '2026-09-24'
-    }
-  ];
+  const articles = (blogs && blogs.length > 0 ? blogs : blogData).slice(0, 3);
 
   return (
     <section className="bg-slate-50 py-16 sm:py-20 border-t border-slate-200">
@@ -1509,11 +1471,13 @@ export function RecentBlogSection({ blogs }) {
               className="card group overflow-hidden !p-0 transition hover:shadow-xl hover:-translate-y-1 bg-white"
             >
               <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                <img
+                <SmartImage
                   src={p.heroImage || '/images/blog-deepclean.jpg'}
-                  alt={p.title}
+                  alt={p.heroImageAlt || p.title}
+                  w={800}
+                  h={500}
+                  objectPosition="center 25%"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  loading="lazy"
                 />
               </div>
               <div className="p-6">
@@ -1544,13 +1508,13 @@ export const ServiceCard = ({ s }) => (
     className="card group flex flex-col justify-between overflow-hidden !p-0 transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
   >
     <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-      <img
+      <SmartImage
         src={s.heroImage || '/images/service-home.jpg'}
         alt={s.heroImageAlt || s.name}
+        w={700}
+        h={438}
+        objectPosition="center 30%"
         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-        loading="lazy"
-        width="600"
-        height="375"
       />
       <div className="absolute top-3 left-3">
         <span className="rounded-full bg-navy-900/80 backdrop-blur-md px-3 py-1 text-xs font-semibold text-white capitalize">
@@ -1563,11 +1527,11 @@ export const ServiceCard = ({ s }) => (
         <h3 className="text-xl font-bold text-navy-900 group-hover:text-brand transition-colors">{s.name}</h3>
         <p className="mt-2 text-sm text-slate-600 line-clamp-2 leading-relaxed">{s.summary}</p>
       </div>
-      <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-        <span className="text-xs font-medium text-slate-500">
+      <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-slate-500 line-clamp-1">
           {s.priceNote?.split('.')[0] || 'Custom quotation available'}
         </span>
-        <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand">
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand shrink-0">
           Details <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
         </span>
       </div>
@@ -1577,67 +1541,88 @@ export const ServiceCard = ({ s }) => (
 
 export function Home() {
   const st = useSettings();
+  const hc = st.homeContent || defaultHomeContent;
   const { data: servicesDataApi } = useApi('/public/services');
   const { data: areasDataApi } = useApi('/public/areas');
   const { data: reviews } = useApi('/public/testimonials');
   const { data: gallery } = useApi('/public/gallery');
   const { data: blogsDataApi } = useApi('/public/blog');
 
-  const services = (servicesDataApi && servicesDataApi.length > 0) ? servicesDataApi : servicesData;
-  const areas = (areasDataApi && areasDataApi.length > 0) ? areasDataApi : areasData;
-  const blogs = (blogsDataApi && blogsDataApi.length > 0) ? blogsDataApi : blogData;
+  const services = servicesDataApi !== null ? servicesDataApi : servicesData;
+  const areas = areasDataApi !== null ? areasDataApi : areasData;
+  const blogs = blogsDataApi !== null ? blogsDataApi : blogData;
+  const highlights = Array.isArray(hc.heroHighlights) && hc.heroHighlights.length > 0 ? hc.heroHighlights : defaultHomeContent.heroHighlights;
+  const stats = Array.isArray(hc.trustStats) && hc.trustStats.length > 0 ? hc.trustStats : defaultHomeContent.trustStats;
+  const promo = hc.promoBanner || {};
+  const cta = hc.ctaBanner || defaultHomeContent.ctaBanner;
 
   usePageMeta(st.homeMetaTitle || `${st.businessName || 'SparkleClean Pro'} | ${st.tagline || ''}`, st.homeMetaDescription || st.tagline);
 
   return (
     <>
       <Hero
-        badge="✨ Top-Rated Residential & Commercial Cleaning"
-        h1={st.tagline || 'Flawless Cleaning for Homes & Workplaces'}
-        sub="Experience spotless, healthy living spaces with our bonded, background-checked cleaning specialists. 100% eco-friendly, hospital-grade equipment, and a 24-hour satisfaction guarantee."
+        badge={hc.heroBadge || 'Top-Rated Residential & Commercial Cleaning'}
+        h1={hc.heroTitle || st.tagline || 'Flawless Cleaning for Homes & Workplaces'}
+        sub={hc.heroSubtitle || 'Experience spotless, healthy living spaces with our bonded, background-checked cleaning specialists.'}
+        bgImage={hc.heroImage || '/images/hero-home.jpg'}
+        bgAlt={hc.heroImageAlt || 'Professional residential and commercial cleaning team at work'}
+        objectPosition="center 22%"
       >
         <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-blue-100">
-          <div className="flex items-center gap-1.5">
-            <ShieldCheck size={16} className="text-emerald-400" />
-            <span className="font-semibold text-white">Licensed, Bonded & Insured</span>
-          </div>
-          <span className="hidden sm:inline">·</span>
-          <div className="flex items-center gap-1.5">
-            <Sparkles size={16} className="text-amber-300" />
-            <span>100% Non-Toxic Green Products</span>
-          </div>
-          <span className="hidden sm:inline">·</span>
-          <div className="flex items-center gap-1.5">
-            <CheckCircle2 size={16} className="text-blue-300" />
-            <span>24-Hour Re-Clean Guarantee</span>
-          </div>
+          {highlights.map((item, idx) => (
+            <div key={item} className="flex items-center gap-2">
+              {idx > 0 && <span className="hidden sm:inline text-white/40 mr-2">·</span>}
+              {idx === 0 ? <ShieldCheck size={16} className="text-emerald-400" /> : idx === 1 ? <Sparkles size={16} className="text-amber-300" /> : <CheckCircle2 size={16} className="text-blue-300" />}
+              <span className={idx === 0 ? 'font-semibold text-white' : ''}>{item}</span>
+            </div>
+          ))}
         </div>
-        <Ctas />
+        <Ctas
+          primaryText={hc.heroPrimaryCtaText || 'Book a Cleaning'}
+          primaryLink={hc.heroPrimaryCtaLink || '/book-cleaning'}
+          secondaryText={hc.heroSecondaryCtaText || 'Get a Free Quote'}
+          secondaryLink={hc.heroSecondaryCtaLink || '/get-a-quote'}
+        />
       </Hero>
 
       {/* Trust Stats Bar */}
       <section className="border-y border-slate-200 bg-white py-6">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4 text-center">
-            <div className="p-2">
-              <p className="text-2xl sm:text-3xl font-extrabold text-navy-900">1,500+</p>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">Properties Cleaned</p>
-            </div>
-            <div className="p-2 border-l border-slate-200">
-              <p className="text-2xl sm:text-3xl font-extrabold text-brand">Upfront</p>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">Written Quotations</p>
-            </div>
-            <div className="p-2 border-l border-slate-200">
-              <p className="text-2xl sm:text-3xl font-extrabold text-navy-900">100%</p>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">Vetted & Bonded Staff</p>
-            </div>
-            <div className="p-2 border-l border-slate-200">
-              <p className="text-2xl sm:text-3xl font-extrabold text-brand">24-Hour</p>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">Re-Clean Guarantee</p>
-            </div>
+            {stats.map((stat, i) => (
+              <div key={stat.label || i} className={`p-2 ${i > 0 ? 'md:border-l border-slate-200' : ''} ${i % 2 === 1 ? 'border-l border-slate-200' : ''}`}>
+                <p className={`text-2xl sm:text-3xl font-extrabold ${i % 2 === 1 ? 'text-brand' : 'text-navy-900'}`}>{stat.value}</p>
+                <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">{stat.label}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
+
+      {/* Optional Admin-Controlled Promotional Banner */}
+      {promo.enabled && promo.heading && (
+        <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+          <div className="rounded-3xl border border-brand/20 bg-gradient-to-r from-brand-50 via-white to-blue-50 overflow-hidden shadow-md grid md:grid-cols-12 items-center">
+            <div className="md:col-span-7 p-6 sm:p-8 space-y-3">
+              {promo.badge && <span className="inline-block rounded-full bg-brand/10 px-3 py-1 text-xs font-bold text-brand uppercase tracking-wider">{promo.badge}</span>}
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-navy-900">{promo.heading}</h2>
+              {promo.text && <p className="text-sm text-slate-600 leading-relaxed">{promo.text}</p>}
+              {promo.ctaText && (
+                <div className="pt-2">
+                  <Link to={promo.ctaLink || '/get-a-quote'} className="btn btn-primary text-xs sm:text-sm">
+                    {promo.ctaText} <ArrowRight size={15} />
+                  </Link>
+                </div>
+              )}
+            </div>
+            {promo.image && (
+              <div className="md:col-span-5 aspect-[16/10] h-full w-full overflow-hidden bg-slate-100">
+                <SmartImage src={promo.image} alt={promo.imageAlt || promo.heading} w={800} h={500} className="h-full w-full object-cover" />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* 3-Step Process: How SparkleClean Pro Works */}
       <HowItWorksSection />
@@ -1645,9 +1630,9 @@ export function Home() {
       {/* Services Grid */}
       <section className="section">
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <span className="text-brand font-semibold text-sm tracking-wide uppercase">What We Offer</span>
-          <h2 className="text-3xl sm:text-4xl mt-1">Tailored Cleaning Solutions</h2>
-          <p className="mt-3 text-slate-600">From recurring weekly maintenance to intensive deep cleans and corporate offices, choose the service that fits your schedule.</p>
+          <span className="text-brand font-semibold text-sm tracking-wide uppercase">{hc.servicesBadge || 'What We Offer'}</span>
+          <h2 className="text-3xl sm:text-4xl mt-1">{hc.servicesHeading || 'Tailored Cleaning Solutions'}</h2>
+          <p className="mt-3 text-slate-600">{hc.servicesSubheading || 'From recurring weekly maintenance to intensive deep cleans and corporate offices, choose the service that fits your schedule.'}</p>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {(services || []).map((s) => (
@@ -1682,6 +1667,56 @@ export function Home() {
       {/* SECTION 6: Commercial & Office Specialization Hub */}
       <CommercialOfficeFocus />
 
+      {/* Optional Admin-Controlled Project Gallery Section on Home */}
+      {hc.showGalleryOnHome && gallery?.length > 0 && (
+        <section className="section">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
+            <div>
+              <span className="text-brand font-semibold text-xs uppercase tracking-wider">Recent Work</span>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-1">Our Cleaning Showcase</h2>
+              <p className="mt-2 text-slate-600 text-sm">Real photography from recent residential and commercial projects.</p>
+            </div>
+            <Link to="/gallery" className="btn btn-ghost text-sm font-semibold self-start sm:self-auto">View Full Gallery →</Link>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {gallery.slice(0, 6).map((g) => (
+              <figure key={g._id} className="group overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-lg transition">
+                <div className="aspect-[4/3] overflow-hidden bg-slate-100">
+                  <SmartImage src={g.image} alt={g.alt} w={800} h={600} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                </div>
+                {g.caption && <figcaption className="p-4 text-xs sm:text-sm font-medium text-navy-900 border-t border-slate-100">{g.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Optional Admin-Controlled Verified Testimonials on Home */}
+      {hc.showTestimonialsOnHome && reviews?.length > 0 && (
+        <section className="bg-slate-50 py-16 border-t border-slate-200">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="text-center max-w-2xl mx-auto mb-10">
+              <span className="text-brand font-semibold text-xs uppercase tracking-wider">Verified Client Feedback</span>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-1">What Our Clients Say</h2>
+            </div>
+            <div className="grid gap-6 md:grid-cols-3">
+              {reviews.slice(0, 3).map((r) => (
+                <figure key={r._id} className="card flex flex-col justify-between bg-white">
+                  <div>
+                    <StarRating rating={5} size={16} />
+                    <blockquote className="mt-4 text-sm text-slate-700 leading-relaxed italic">“{r.text}”</blockquote>
+                  </div>
+                  <figcaption className="mt-6 pt-4 border-t border-slate-100 text-xs">
+                    <p className="font-bold text-navy-900 text-sm">{r.name}</p>
+                    {r.location && <p className="text-slate-500">{r.location}</p>}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Latest Cleaning Guides & Blog Articles */}
       <RecentBlogSection blogs={blogs} />
 
@@ -1702,11 +1737,12 @@ export function Home() {
                   className="card group overflow-hidden !p-0 transition hover:shadow-lg hover:-translate-y-1"
                 >
                   <div className="aspect-[16/10] overflow-hidden bg-slate-200">
-                    <img
+                    <SmartImage
                       src={a.heroImage || '/images/area-downtown.jpg'}
-                      alt={a.name}
+                      alt={a.heroImageAlt || a.name}
+                      w={600}
+                      h={375}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      loading="lazy"
                     />
                   </div>
                   <div className="p-4">
@@ -1730,38 +1766,28 @@ export function Home() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid gap-10 lg:grid-cols-2 items-center">
             <div className="text-white">
-              <span className="text-brand-100 font-semibold text-sm uppercase tracking-wider">Fast & Free</span>
-              <h2 className="text-3xl sm:text-4xl text-white font-extrabold mt-1">Ready for a Sparkling Clean Space?</h2>
+              <span className="text-brand-100 font-semibold text-sm uppercase tracking-wider">{cta.badge || 'Fast & Free'}</span>
+              <h2 className="text-3xl sm:text-4xl text-white font-extrabold mt-1">{cta.heading || 'Ready for a Sparkling Clean Space?'}</h2>
               <p className="mt-4 text-blue-100 leading-relaxed text-base">
-                Tell us about your property size and cleaning needs. We’ll prepare an upfront, transparent quote with zero obligation.
+                {cta.subheading || 'Tell us about your property size and cleaning needs. We’ll prepare an upfront, transparent quote with zero obligation.'}
               </p>
               <div className="mt-8 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-full bg-white/10 p-2 text-brand-100">
-                    <CheckCircle2 size={18} />
+                {(cta.bullets || defaultHomeContent.ctaBanner.bullets).map((b) => (
+                  <div key={b} className="flex items-center gap-3">
+                    <div className="rounded-full bg-white/10 p-2 text-brand-100">
+                      <CheckCircle2 size={18} />
+                    </div>
+                    <span className="text-sm text-slate-200">{b}</span>
                   </div>
-                  <span className="text-sm text-slate-200">No lock-in contracts for recurring cleans</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="rounded-full bg-white/10 p-2 text-brand-100">
-                    <CheckCircle2 size={18} />
-                  </div>
-                  <span className="text-sm text-slate-200">All supplies and commercial equipment included</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="rounded-full bg-white/10 p-2 text-brand-100">
-                    <CheckCircle2 size={18} />
-                  </div>
-                  <span className="text-sm text-slate-200">24-hour quality guarantee on every visit</span>
-                </div>
+                ))}
               </div>
               <div className="mt-8 pt-6 border-t border-white/15">
                 <ContactLines light />
               </div>
             </div>
             <div className="rounded-3xl bg-white p-6 sm:p-8 shadow-2xl">
-              <h3 className="text-xl font-bold text-navy-900 mb-1">Get an Instant Quote</h3>
-              <p className="text-xs text-slate-500 mb-6">Takes less than 60 seconds</p>
+              <h3 className="text-xl font-bold text-navy-900 mb-1">{cta.formTitle || 'Get an Instant Quote'}</h3>
+              <p className="text-xs text-slate-500 mb-6">{cta.formSubtitle || 'Takes less than 60 seconds'}</p>
               <EnquiryForm type="quote" services={services || []} compact />
             </div>
           </div>
@@ -1812,32 +1838,35 @@ export function ContactLines({ light = false }) {
 // -------------------------------------------------------------
 export function AboutPage() {
   const st = useSettings();
-  usePageMeta('About SparkleClean Pro', 'Learn about our team, standards, eco-friendly philosophy, and cleaning guarantees.');
+  const ab = st.aboutContent || defaultAboutContent;
+  const storyParagraphs = Array.isArray(ab.storyParagraphs) && ab.storyParagraphs.length > 0
+    ? ab.storyParagraphs
+    : defaultAboutContent.storyParagraphs;
+  const equipmentItems = Array.isArray(ab.equipmentItems) && ab.equipmentItems.length > 0
+    ? ab.equipmentItems
+    : defaultAboutContent.equipmentItems;
+  usePageMeta(`About ${st.businessName || 'SparkleClean Pro'}`, 'Learn about our team, standards, eco-friendly philosophy, and cleaning guarantees.');
 
   return (
     <>
       <Hero
-        badge="About SparkleClean Pro"
-        h1="Setting the Standard in Clean Living & Working Spaces"
-        sub="We founded SparkleClean Pro with a singular conviction: home and office cleaning should be dependable, non-toxic, and executed to perfection every single time."
+        badge={ab.badge || 'About SparkleClean Pro'}
+        h1={ab.heading || 'Setting the Standard in Clean Living & Working Spaces'}
+        sub={ab.sub || 'We founded SparkleClean Pro with a singular conviction: home and office cleaning should be dependable, non-toxic, and executed to perfection every single time.'}
+        bgImage={ab.teamImage || '/images/cleaning-team.jpg'}
+        bgAlt={ab.teamImageAlt || 'Professional cleaner sanitizing residential interior'}
       />
 
       {/* Story & Philosophy */}
       <section className="section">
         <div className="grid gap-12 lg:grid-cols-2 items-center">
           <div>
-            <span className="text-brand font-semibold text-sm tracking-wide uppercase">Our Story</span>
-            <h2 className="text-3xl font-extrabold text-navy-900 mt-2">Built on Trust, Attention to Detail & Green Science</h2>
+            <span className="text-brand font-semibold text-sm tracking-wide uppercase">{ab.storyBadge || 'Our Story'}</span>
+            <h2 className="text-3xl font-extrabold text-navy-900 mt-2">{ab.storyHeading || 'Built on Trust, Attention to Detail & Green Science'}</h2>
             <div className="mt-6 space-y-4 text-slate-700 leading-relaxed text-base">
-              <p>
-                Too many property owners have experienced the frustration of inconsistent cleaners, missed baseboards, toxic chemical fumes, and broken promises. SparkleClean Pro was born to replace uncertainty with certified excellence.
-              </p>
-              <p>
-                From day one, we committed to a 100% green standard. We use hospital-grade HEPA filtration and plant-derived, biodegradable formulas that effectively sanitize surfaces without leaving harsh volatile organic compounds (VOCs) that irritate children, pets, or allergy sufferers.
-              </p>
-              <p>
-                Today, our team cleans over 1,500 residential and commercial spaces across the metropolitan area, maintaining a 99.4% client satisfaction rating and an unwavering 24-hour satisfaction guarantee.
-              </p>
+              {storyParagraphs.map((para, idx) => (
+                <p key={idx}>{para}</p>
+              ))}
             </div>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link to="/book-cleaning" className="btn btn-primary">Book an Appointment</Link>
@@ -1845,16 +1874,18 @@ export function AboutPage() {
             </div>
           </div>
           <div className="relative">
-            <div className="aspect-[4/3] rounded-3xl overflow-hidden shadow-xl">
-              <img
-                src="/images/cleaning-team.jpg"
-                alt="SparkleClean Pro cleaner thoroughly sanitizing kitchen island"
+            <div className="aspect-[4/3] rounded-3xl overflow-hidden shadow-xl bg-slate-100">
+              <SmartImage
+                src={ab.teamImage || '/images/cleaning-team.jpg'}
+                alt={ab.teamImageAlt || 'Two professional residential cleaners wearing uniforms and gloves cleaning a bright kitchen'}
+                w={1395}
+                h={1046}
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="absolute -bottom-6 -left-6 bg-navy-900 text-white p-6 rounded-2xl shadow-xl max-w-xs hidden sm:block">
-              <p className="text-2xl font-extrabold text-brand-100">100%</p>
-              <p className="text-xs text-slate-300 mt-1 font-medium">Satisfaction Guaranteed. If it’s not right, we re-clean within 24 hours.</p>
+            <div className="mt-4 sm:mt-0 sm:absolute sm:-bottom-6 sm:-left-6 bg-navy-900 text-white p-6 rounded-2xl shadow-xl sm:max-w-xs">
+              <p className="text-2xl font-extrabold text-brand-100">{ab.guaranteeBadgeValue || '100%'}</p>
+              <p className="text-xs text-slate-300 mt-1 font-medium">{ab.guaranteeBadgeText || 'Satisfaction Guaranteed. If it’s not right, we re-clean within 24 hours.'}</p>
             </div>
           </div>
         </div>
@@ -1892,43 +1923,39 @@ export function AboutPage() {
         <div className="grid gap-10 lg:grid-cols-2 items-center">
           <div className="order-2 lg:order-1">
             <div className="grid grid-cols-2 gap-4">
-              <img
-                src="/images/service-deep.jpg"
-                alt="Bathroom descaling"
-                className="rounded-2xl object-cover aspect-square shadow-md"
-              />
-              <img
-                src="/images/service-office.jpg"
-                alt="Office cleaning"
-                className="rounded-2xl object-cover aspect-square shadow-md mt-6"
-              />
+              <div className="rounded-2xl overflow-hidden aspect-square shadow-md bg-slate-100">
+                <SmartImage
+                  src={ab.equipmentImage1 || '/images/equipment-hepa.jpg'}
+                  alt={ab.equipmentImage1Alt || 'Commercial HEPA vacuum cleaner head removing deep dust along carpet flooring'}
+                  w={1000}
+                  h={1000}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="rounded-2xl overflow-hidden aspect-square shadow-md mt-6 bg-slate-100">
+                <SmartImage
+                  src={ab.equipmentImage2 || '/images/equipment-supplies.jpg'}
+                  alt={ab.equipmentImage2Alt || 'Organized cleaning caddy with color-coded microfiber cloths and plant-derived sprays'}
+                  w={1000}
+                  h={1000}
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
           </div>
           <div className="order-1 lg:order-2">
-            <span className="text-brand font-semibold text-sm tracking-wide uppercase">Professional Protocols</span>
-            <h2 className="text-3xl font-extrabold text-navy-900 mt-2">Equipment That Makes a Measurable Difference</h2>
+            <span className="text-brand font-semibold text-sm tracking-wide uppercase">{ab.equipmentBadge || 'Professional Protocols'}</span>
+            <h2 className="text-3xl font-extrabold text-navy-900 mt-2">{ab.equipmentHeading || 'Equipment That Makes a Measurable Difference'}</h2>
             <div className="mt-6 space-y-4 text-slate-700 text-sm leading-relaxed">
-              <div className="flex gap-3">
-                <CheckCircle2 className="text-brand shrink-0 mt-0.5" size={20} />
-                <div>
-                  <h4 className="font-bold text-navy-900 text-base">Hospital-Grade HEPA Filtration</h4>
-                  <p className="mt-1 text-slate-600">Our commercial vacuums trap 99.97% of airborne dust, pollen, and pet dander down to 0.3 microns rather than blowing them back into your rooms.</p>
+              {equipmentItems.map((item) => (
+                <div key={item.title} className="flex gap-3">
+                  <CheckCircle2 className="text-brand shrink-0 mt-0.5" size={20} />
+                  <div>
+                    <h4 className="font-bold text-navy-900 text-base">{item.title}</h4>
+                    <p className="mt-1 text-slate-600">{item.desc}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex gap-3">
-                <CheckCircle2 className="text-brand shrink-0 mt-0.5" size={20} />
-                <div>
-                  <h4 className="font-bold text-navy-900 text-base">Color-Coded Microfiber System</h4>
-                  <p className="mt-1 text-slate-600">Separate microfiber cloths for bathrooms, kitchens, and living areas guarantee zero cross-contamination between rooms.</p>
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <CheckCircle2 className="text-brand shrink-0 mt-0.5" size={20} />
-                <div>
-                  <h4 className="font-bold text-navy-900 text-base">40+ Hours of Supervised Training</h4>
-                  <p className="mt-1 text-slate-600">Every cleaner trains on delicate marble, hardwood finishing, granite sealing, and high-end stainless steel care before ever entering a client property.</p>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>
@@ -2336,15 +2363,18 @@ export function ServiceDetail() {
   return (
     <>
       <Breadcrumbs items={[['/services', 'Services'], [null, s.name]]} />
-      <Hero badge={`Category: ${s.category}`} h1={s.name} sub={s.summary}>
+      <Hero badge={`Category: ${s.category}`} h1={s.name} sub={s.summary} bgImage={s.heroImage || '/images/service-home.jpg'} bgAlt={s.heroImageAlt || s.name}>
         <Ctas />
       </Hero>
       <div className="section grid gap-10 lg:grid-cols-3">
         <article className="lg:col-span-2 space-y-10">
           <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden shadow-lg bg-slate-100">
-            <img
+            <SmartImage
               src={s.heroImage || '/images/service-home.jpg'}
-              alt={s.heroImageAlt || s.name}
+              alt={s.heroImageAlt || `${s.name} — professional cleaning service`}
+              w={1400}
+              h={788}
+              eager
               className="w-full h-full object-cover"
             />
           </div>
@@ -2480,22 +2510,23 @@ export function Areas() {
         sub="Punctual, professional residential and commercial cleaning services across key metropolitan districts."
       />
       <div className="section">
-        {loading ? (
+        {loading && !data ? (
           <Loading />
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-2">
-            {data?.map((a) => (
+            {areasList.map((a) => (
               <Link
                 key={a.slug}
                 to={`/service-areas/${a.slug}`}
                 className="card group overflow-hidden !p-0 transition hover:shadow-xl hover:-translate-y-1"
               >
                 <div className="aspect-[16/9] w-full overflow-hidden bg-slate-100">
-                  <img
+                  <SmartImage
                     src={a.heroImage || '/images/area-downtown.jpg'}
-                    alt={a.name}
+                    alt={a.heroImageAlt || `Professional cleaning service coverage in ${a.name}`}
+                    w={1200}
+                    h={675}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
                   />
                 </div>
                 <div className="p-6">
@@ -2532,15 +2563,18 @@ export function AreaDetail() {
   return (
     <>
       <Breadcrumbs items={[['/service-areas', 'Service Areas'], [null, a.name]]} />
-      <Hero badge="Local Coverage Area" h1={`Cleaning Services in ${a.name}`} sub={a.intro}>
+      <Hero badge="Local Coverage Area" h1={`Cleaning Services in ${a.name}`} sub={a.intro} bgImage={a.heroImage || '/images/area-downtown.jpg'} bgAlt={a.heroImageAlt || a.name}>
         <Ctas />
       </Hero>
       <div className="section grid gap-10 lg:grid-cols-3">
         <article className="lg:col-span-2 space-y-8">
           <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden shadow-lg bg-slate-100">
-            <img
+            <SmartImage
               src={a.heroImage || '/images/area-downtown.jpg'}
-              alt={a.name}
+              alt={a.heroImageAlt || `${a.name} residential and commercial cleaning area`}
+              w={1200}
+              h={675}
+              eager
               className="w-full h-full object-cover"
             />
           </div>
@@ -2647,18 +2681,23 @@ export function Gallery() {
           ))}
         </div>
 
-        {loading ? (
+        {loading && !data ? (
           <Loading />
+        ) : filtered.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+            No project photos published in this category yet.
+          </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
             {filtered.map((g) => (
-              <figure key={g._id} className="group overflow-hidden rounded-2xl bg-white shadow-sm border border-slate-200 hover:shadow-lg transition">
+              <figure key={g._id || g.image} className="group overflow-hidden rounded-2xl bg-white shadow-sm border border-slate-200 hover:shadow-lg transition">
                 <div className="aspect-[4/3] overflow-hidden bg-slate-100">
-                  <img
+                  <SmartImage
                     src={g.image}
-                    alt={g.alt}
+                    alt={g.alt || g.caption || 'Cleaning project photograph'}
+                    w={1200}
+                    h={900}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
                   />
                 </div>
                 {g.caption && (
@@ -2769,7 +2808,7 @@ export function Blog() {
         sub="Practical cleaning tips, landlord checklist guides, and sustainable home care advice from our professional technicians."
       />
       <div className="section">
-        {loading ? (
+        {loading && !data ? (
           <Loading />
         ) : (
           <div className="grid gap-8 md:grid-cols-2">
@@ -2780,11 +2819,12 @@ export function Blog() {
                 className="card group overflow-hidden !p-0 transition hover:shadow-xl hover:-translate-y-1"
               >
                 <div className="aspect-[16/9] w-full overflow-hidden bg-slate-100">
-                  <img
+                  <SmartImage
                     src={p.heroImage || '/images/blog-moveout.jpg'}
-                    alt={p.title}
+                    alt={p.heroImageAlt || p.title}
+                    w={1400}
+                    h={788}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
                   />
                 </div>
                 <div className="p-6">
@@ -2829,8 +2869,8 @@ export function BlogPost() {
         </p>
 
         {p.heroImage && (
-          <div className="my-8 aspect-[16/9] w-full rounded-2xl overflow-hidden shadow-lg">
-            <img src={p.heroImage} alt={p.heroImageAlt || p.title} className="w-full h-full object-cover" />
+          <div className="my-8 aspect-[16/9] w-full rounded-2xl overflow-hidden shadow-lg bg-slate-100">
+            <SmartImage src={p.heroImage} alt={p.heroImageAlt || p.title} w={1400} h={788} eager className="w-full h-full object-cover" />
           </div>
         )}
 

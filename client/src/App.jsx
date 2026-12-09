@@ -20,7 +20,7 @@ import {
   PrivacyPolicyPage,
   TermsConditionsPage,
 } from './pages/Public.jsx';
-import { Login, AdminLayout, Dashboard, SeoAudit, Resource, Enquiries, Settings, resourceNames } from './admin/Admin.jsx';
+import { Login, AdminLayout, Dashboard, SeoAudit, Resource, Enquiries, Settings, SectionsEditor, MediaLibrary, resourceNames } from './admin/Admin.jsx';
 
 export default function App() {
   return (
@@ -28,6 +28,8 @@ export default function App() {
       <Route path="/admin/login" element={<Login />} />
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<Dashboard />} />
+        <Route path="sections" element={<SectionsEditor />} />
+        <Route path="media" element={<MediaLibrary />} />
         <Route path="enquiries" element={<Enquiries />} />
         <Route path="seo" element={<SeoAudit />} />
         <Route path="settings" element={<Settings />} />

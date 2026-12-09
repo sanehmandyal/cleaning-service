@@ -84,7 +84,7 @@ async function resolvePage(p, s) {
     const lb = { '@context': 'https://schema.org', '@type': 'HomeAndConstructionBusiness', name: brand, url: base };
     if (s.phone) lb.telephone = s.phone;
     if (s.email) lb.email = s.email;
-    if (s.logo) lb.logo = base + s.logo;
+    if (s.logo) lb.logo = s.logo.startsWith('http') ? s.logo : base + s.logo;
     if (s.addressLine) lb.address = { '@type': 'PostalAddress', streetAddress: s.addressLine };
     const sameAs = Object.values(s.social?.toObject?.() || s.social || {}).filter(Boolean);
     if (sameAs.length) lb.sameAs = sameAs;
@@ -102,9 +102,11 @@ export async function renderHtml(req, template) {
   const r = await resolvePage(p, s);
   const base = siteUrl();
   const noindex = r.noindex || r.status === 404;
-  const ogImg = r.img || s.defaultOgImage;
+  const ogImg = r.img || s.defaultOgImage || s.homeContent?.heroImage;
+  const fav = s.favicon || s.logo || '/images/logo.svg';
   const head = [
     `<title>${esc(r.title)}</title>`,
+    fav && `<link rel="icon" href="${esc(fav.startsWith('http') ? fav : base + fav)}">`,
     r.desc && `<meta name="description" content="${esc(r.desc)}">`,
     r.canonical && `<link rel="canonical" href="${esc(r.canonical)}">`,
     noindex && '<meta name="robots" content="noindex,follow">',

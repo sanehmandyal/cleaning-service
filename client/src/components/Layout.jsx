@@ -1,8 +1,9 @@
-import { useState, createContext, useContext } from 'react';
+import { useState, useEffect, createContext, useContext } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Menu, X, Phone, MessageCircle, Sparkles, MapPin, Mail, Clock, ShieldCheck } from 'lucide-react';
+import { Menu, X, Phone, MessageCircle, MapPin, Mail, Clock, ShieldCheck } from 'lucide-react';
 import { useApi } from '../hooks.js';
 import { defaultSettings } from '../data.js';
+import { resolveImageUrl } from '../config/images.js';
 
 const SettingsCtx = createContext({});
 export const useSettings = () => useContext(SettingsCtx);
@@ -22,19 +23,59 @@ const waLink = (n) => `https://wa.me/${String(n).replace(/\D/g, '')}`;
 export default function Layout() {
   const { data: s } = useApi('/public/settings');
   const [open, setOpen] = useState(false);
-  // Merge API settings with production-grade defaultSettings so no placeholder or blank state appears
-  const st = {
-    ...defaultSettings,
-    ...(s && s.businessName && !s.businessName.includes('placeholder') ? s : {})
-  };
+
+  const validApiSettings = s && s.businessName && !s.businessName.includes('placeholder') ? s : null;
+  const st = validApiSettings
+    ? {
+        ...defaultSettings,
+        ...validApiSettings,
+        social: { ...defaultSettings.social, ...(validApiSettings.social || {}) },
+        homeContent: {
+          ...defaultSettings.homeContent,
+          ...(validApiSettings.homeContent || {}),
+          promoBanner: {
+            ...defaultSettings.homeContent.promoBanner,
+            ...(validApiSettings.homeContent?.promoBanner || {}),
+          },
+          commercialSection: {
+            ...defaultSettings.homeContent.commercialSection,
+            ...(validApiSettings.homeContent?.commercialSection || {}),
+          },
+          ctaBanner: {
+            ...defaultSettings.homeContent.ctaBanner,
+            ...(validApiSettings.homeContent?.ctaBanner || {}),
+          },
+        },
+        aboutContent: {
+          ...defaultSettings.aboutContent,
+          ...(validApiSettings.aboutContent || {}),
+        },
+      }
+    : defaultSettings;
+
+  // Dynamically sync Favicon from admin settings across all devices
+  useEffect(() => {
+    const fav = resolveImageUrl(st.favicon || st.logo || '/images/logo.svg');
+    if (!fav) return;
+    let link = document.querySelector("link[rel~='icon']");
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = fav;
+  }, [st.favicon, st.logo]);
+
   const track = (name) => window.gtag?.('event', name);
+  const logoSrc = resolveImageUrl(st.logo || '/images/logo.svg');
+
   return (
     <SettingsCtx.Provider value={st}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center gap-2" onClick={() => setOpen(false)}>
-            <img src={st.logo || '/images/logo.svg'} alt={st.businessName || 'SparkleClean Pro'} className="h-9 w-auto" />
+          <Link to="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
+            <img src={logoSrc} alt={st.logoAlt || st.businessName || 'SparkleClean Pro'} className="h-9 w-auto max-w-[180px] object-contain" />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-5 lg:gap-6 md:flex">
             {nav.map(([to, l]) => (
@@ -77,12 +118,14 @@ export default function Layout() {
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <img src={st.logo || '/images/logo.svg'} alt={st.businessName} className="h-9 w-auto brightness-0 invert" />
+              <img src={logoSrc} alt={st.logoAlt || st.businessName} className="h-9 w-auto max-w-[180px] object-contain brightness-0 invert" />
             </div>
-            <p className="text-sm text-slate-400 leading-relaxed">{st.tagline}</p>
-            <div className="flex items-center gap-2 text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full w-fit">
-              <ShieldCheck size={14} /> Licensed, Bonded & Insured
-            </div>
+            <p className="text-sm text-slate-400 leading-relaxed">{st.footerDescription || st.businessDescription || st.tagline}</p>
+            {st.footerBadge && (
+              <div className="flex items-center gap-2 text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full w-fit">
+                <ShieldCheck size={14} /> {st.footerBadge}
+              </div>
+            )}
           </div>
           <div>
             <p className="font-semibold text-white tracking-wide uppercase text-xs">Company</p>
@@ -110,6 +153,9 @@ export default function Layout() {
               <li><Link className="hover:text-white transition-colors" to="/book-cleaning">Book a Cleaning Online</Link></li>
               <li><Link className="hover:text-white transition-colors" to="/get-a-quote">Request a Free Quote</Link></li>
             </ul>
+            {st.serviceLocationsNote && (
+              <p className="mt-4 text-xs text-slate-400 leading-relaxed">{st.serviceLocationsNote}</p>
+            )}
           </div>
           <div>
             <p className="font-semibold text-white tracking-wide uppercase text-xs">Contact & Hours</p>
@@ -142,7 +188,7 @@ export default function Layout() {
           </div>
         </div>
         <div className="border-t border-white/10 px-4 py-6 text-center text-xs text-slate-400 sm:px-6 flex flex-col sm:flex-row items-center justify-between max-w-6xl mx-auto gap-3">
-          <span>© {new Date().getFullYear()} {st.businessName}. All rights reserved.</span>
+          <span>{st.copyrightText || `© ${new Date().getFullYear()} ${st.businessName}. All rights reserved.`}</span>
           <div className="flex items-center gap-4">
             <Link to="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link>
             <span>·</span>

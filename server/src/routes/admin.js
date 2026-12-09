@@ -1,23 +1,50 @@
 import { Router } from 'express';
+import bcrypt from 'bcryptjs';
 import multer from 'multer';
 import path from 'path';
-import fs from 'fs';
-import crypto from 'crypto';
-import bcrypt from 'bcryptjs';
+import rateLimit from 'express-rate-limit';
 import {
-  User, Service, ServiceArea, BlogPost, Enquiry, Testimonial, GalleryItem,
-  SiteSettings, BacklinkProspect, Citation, OutreachActivity, SeoTask, Redirect, AuditLog,
+  User,
+  Service,
+  ServiceArea,
+  BlogPost,
+  Enquiry,
+  Testimonial,
+  GalleryItem,
+  SiteSettings,
+  BacklinkProspect,
+  Citation,
+  OutreachActivity,
+  SeoTask,
+  Redirect,
+  AuditLog,
+  MediaAsset,
 } from '../models/index.js';
 import { requireAuth, signToken, validate, loginSchema, slugify } from '../middleware/index.js';
-import { getSettings } from '../utils/settings.js';
 import { seoAudit } from '../utils/audit.js';
+import { getSettings, bumpContentVersion } from '../utils/settings.js';
+import {
+  isCloudinaryConfigured,
+  uploadToCloudinary,
+  deleteFromCloudinary,
+  saveToLocalDisk,
+  removeLocalFile,
+} from '../utils/cloudinary.js';
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const log = (req, action, entity, entityId) =>
   AuditLog.create({ user: req.user?.email, action, entity, entityId: String(entityId || '') }).catch(() => {});
 
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 25,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 export const auth = Router();
-auth.post('/login', validate(loginSchema), wrap(async (req, res) => {
+auth.post('/login', loginLimiter, validate(loginSchema), wrap(async (req, res) => {
   const reqEmail = req.body.email.toLowerCase().trim();
   let user = await User.findOne({ email: reqEmail });
 
@@ -31,7 +58,7 @@ auth.post('/login', validate(loginSchema), wrap(async (req, res) => {
           email: 'admin@example.com',
           name: 'Admin',
           role: 'admin',
-          passwordHash: await bcrypt.hash(req.body.password, 12)
+          passwordHash: await bcrypt.hash(req.body.password, 12),
         });
       } else {
         const isMatch = await bcrypt.compare(req.body.password, user.passwordHash);
@@ -51,12 +78,16 @@ auth.get('/me', requireAuth(), (req, res) => res.json(req.user));
 
 const admin = Router();
 admin.use(requireAuth());
+admin.use((_req, res, next) => {
+  res.set({ 'Cache-Control': 'no-store, no-cache, must-revalidate', Pragma: 'no-cache' });
+  next();
+});
 
-// ---- generic CRUD (targeted updates, no drops; delete = archive for content) ----
+// ---- generic CRUD (targeted updates; archive OR permanent delete for content) ----
 const resources = {
-  services: { M: Service, slugFrom: 'name', archiveOnDelete: true },
-  areas: { M: ServiceArea, slugFrom: 'name', archiveOnDelete: true },
-  blog: { M: BlogPost, slugFrom: 'title', archiveOnDelete: true },
+  services: { M: Service, slugFrom: 'name', archiveOnDelete: true, sort: { sortOrder: 1, updatedAt: -1 } },
+  areas: { M: ServiceArea, slugFrom: 'name', archiveOnDelete: true, sort: { sortOrder: 1, updatedAt: -1 } },
+  blog: { M: BlogPost, slugFrom: 'title', archiveOnDelete: true, sort: { publishedAt: -1, updatedAt: -1 } },
   testimonials: { M: Testimonial, archiveOnDelete: true },
   gallery: { M: GalleryItem, archiveOnDelete: true },
   backlinks: { M: BacklinkProspect },
@@ -78,7 +109,6 @@ function sanitize(key, body, isCreate) {
     const e = new Error('Cannot publish a testimonial without recorded customer consent'); e.status = 400; throw e;
   }
   if (key === 'backlinks') {
-    // never mark a link verified without a URL; stamp verification date server-side
     if (b.status === 'verified-live') {
       if (!b.linkUrl) { const e = new Error('Link URL required to mark a backlink verified-live'); e.status = 400; throw e; }
       b.verifiedAt = b.verifiedAt || new Date();
@@ -91,7 +121,7 @@ function sanitize(key, body, isCreate) {
 
 for (const [key, cfg] of Object.entries(resources)) {
   const { M } = cfg;
-  admin.get(`/${key}`, wrap(async (_q, res) => res.json(await M.find().sort({ updatedAt: -1 }).lean())));
+  admin.get(`/${key}`, wrap(async (_q, res) => res.json(await M.find().sort(cfg.sort || { updatedAt: -1 }).lean())));
   admin.get(`/${key}/:id`, wrap(async (q, res) => {
     const d = await M.findById(q.params.id).lean();
     d ? res.json(d) : res.status(404).json({ error: 'Not found' });
@@ -99,23 +129,29 @@ for (const [key, cfg] of Object.entries(resources)) {
   admin.post(`/${key}`, wrap(async (q, res) => {
     const d = await M.create(sanitize(key, q.body, true));
     log(q, 'create', key, d._id);
+    await bumpContentVersion();
     res.status(201).json(d);
   }));
   admin.put(`/${key}/:id`, wrap(async (q, res) => {
     const d = await M.findByIdAndUpdate(q.params.id, { $set: sanitize(key, q.body, false) }, { new: true, runValidators: true });
     if (!d) return res.status(404).json({ error: 'Not found' });
     log(q, 'update', key, d._id);
+    await bumpContentVersion();
     res.json(d);
   }));
   admin.delete(`/${key}/:id`, requireAuth(['admin']), wrap(async (q, res) => {
-    if (cfg.archiveOnDelete) {
+    const permanent = q.query.permanent === 'true';
+    if (cfg.archiveOnDelete && !permanent) {
       const d = await M.findByIdAndUpdate(q.params.id, { $set: { status: 'archived' } }, { new: true });
       if (!d) return res.status(404).json({ error: 'Not found' });
       log(q, 'archive', key, d._id);
+      await bumpContentVersion();
       return res.json({ archived: true });
     }
-    await M.findByIdAndDelete(q.params.id);
+    const delDoc = await M.findByIdAndDelete(q.params.id);
+    if (!delDoc) return res.status(404).json({ error: 'Not found' });
     log(q, 'delete', key, q.params.id);
+    await bumpContentVersion();
     res.json({ deleted: true });
   }));
 }
@@ -140,50 +176,208 @@ admin.patch('/enquiries/:id', wrap(async (q, res) => {
 }));
 admin.get('/enquiries-export.csv', requireAuth(['admin']), wrap(async (_q, res) => {
   const rows = await Enquiry.find().sort({ createdAt: -1 }).lean();
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`; // CSV-injection safe
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`;
   const head = ['createdAt', 'type', 'status', 'name', 'phone', 'email', 'serviceSlug', 'areaSlug', 'message'];
   res.type('text/csv').send([head.join(','), ...rows.map((r) => head.map((h) => esc(r[h])).join(','))].join('\n'));
 }));
 
-// ---- settings ----
+// ---- settings & dynamic homepage/about sections ----
 admin.get('/settings', wrap(async (_q, res) => res.json(await getSettings())));
 admin.put('/settings', requireAuth(['admin']), wrap(async (q, res) => {
-  const b = { ...q.body }; delete b._id; delete b.key; delete b.__v;
-  res.json(await SiteSettings.findOneAndUpdate({ key: 'main' }, { $set: b }, { new: true, upsert: true, runValidators: true }));
+  const b = { ...q.body };
+  delete b._id; delete b.key; delete b.__v; delete b.createdAt; delete b.updatedAt; delete b.contentVersion;
+  const current = await getSettings();
+  const merged = {
+    ...b,
+    ...(b.homeContent ? { homeContent: { ...(current.homeContent || {}), ...b.homeContent } } : {}),
+    ...(b.aboutContent ? { aboutContent: { ...(current.aboutContent || {}), ...b.aboutContent } } : {}),
+  };
+  const updated = await SiteSettings.findOneAndUpdate(
+    { key: 'main' },
+    { $set: merged, $inc: { contentVersion: 1 } },
+    { new: true, upsert: true, runValidators: true }
+  );
+  log(q, 'update', 'settings', 'main');
+  res.json(updated);
 }));
 
 // ---- dashboard + SEO audit ----
 admin.get('/dashboard', wrap(async (_q, res) => {
-  const [enq, newEnq, svc, area, post, bl, cit] = await Promise.all([
+  const [enq, newEnq, svc, area, post, bl, cit, mediaCount] = await Promise.all([
     Enquiry.countDocuments(), Enquiry.countDocuments({ status: 'new' }),
     Service.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
     ServiceArea.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
     BlogPost.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
     BacklinkProspect.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
     Citation.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
+    MediaAsset.countDocuments(),
   ]);
   const recent = await AuditLog.find().sort({ createdAt: -1 }).limit(10).lean();
   const byService = await Enquiry.aggregate([{ $match: { serviceSlug: { $ne: null } } }, { $group: { _id: '$serviceSlug', n: { $sum: 1 } } }, { $sort: { n: -1 } }]);
-  res.json({ enquiries: { total: enq, new: newEnq }, services: svc, areas: area, posts: post, backlinks: bl, citations: cit, recent, byService });
+  res.json({ enquiries: { total: enq, new: newEnq }, services: svc, areas: area, posts: post, backlinks: bl, citations: cit, mediaCount, recent, byService });
 }));
 admin.get('/seo-audit', wrap(async (_q, res) => res.json(await seoAudit())));
 
-// ---- uploads (type/size validated, random names, persistent dir) ----
+// ---- Media & Cloud Storage Management (Cloudinary primary, local disk fallback) ----
 const uploadDir = path.resolve(process.env.UPLOAD_DIR || './uploads');
-fs.mkdirSync(uploadDir, { recursive: true });
-const MIME = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/avif': '.avif' };
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: uploadDir,
-    filename: (_q, f, cb) => cb(null, `${crypto.randomBytes(8).toString('hex')}${MIME[f.mimetype]}`),
-  }),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-  fileFilter: (_q, f, cb) => (MIME[f.mimetype] ? cb(null, true) : cb(new Error('Only JPG, PNG, WebP or AVIF images allowed'))),
+const MIME = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/avif': '.avif',
+  'image/x-icon': '.ico',
+  'image/vnd.microsoft.icon': '.ico',
+};
+const uploadMem = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024, files: 1 },
+  fileFilter: (_q, f, cb) => (MIME[f.mimetype] ? cb(null, true) : cb(new Error('Only JPG, PNG, WebP, AVIF, or ICO images allowed'))),
 });
-admin.post('/upload', upload.single('image'), (q, res) => {
-  if (!q.file) return res.status(400).json({ error: 'No file' });
-  res.status(201).json({ url: `/uploads/${q.file.filename}` });
-});
+
+async function handleImageUpload(req, { title, alt, section }) {
+  if (!req.file) { const e = new Error('No image file received'); e.status = 400; throw e; }
+  const useCloud = isCloudinaryConfigured();
+  let stored;
+  if (useCloud) {
+    stored = await uploadToCloudinary(req.file.buffer, req.file.mimetype, req.file.originalname);
+  } else {
+    const ext = MIME[req.file.mimetype] || '.jpg';
+    const local = saveToLocalDisk(req.file.buffer, ext, uploadDir);
+    // Use absolute origin when behind proxy or relative /uploads path
+    stored = {
+      url: local.url,
+      filename: local.filename,
+      bytes: local.bytes,
+      format: ext.replace('.', ''),
+      provider: 'local',
+    };
+  }
+
+  const cleanTitle = (title || path.parse(req.file.originalname || 'image').name || 'Uploaded image').slice(0, 160);
+  const asset = await MediaAsset.create({
+    title: cleanTitle,
+    alt: (alt || cleanTitle).slice(0, 240),
+    url: stored.url,
+    publicId: stored.publicId,
+    filename: stored.filename,
+    section: section || 'other',
+    provider: stored.provider,
+    width: stored.width,
+    height: stored.height,
+    format: stored.format,
+    bytes: stored.bytes,
+    uploadedBy: req.user?.email,
+  });
+  await bumpContentVersion();
+  return asset;
+}
+
+async function computeMediaUsageMap() {
+  const [services, areas, blogs, gallery, settings] = await Promise.all([
+    Service.find({}, 'name slug heroImage').lean(),
+    ServiceArea.find({}, 'name slug heroImage').lean(),
+    BlogPost.find({}, 'title slug heroImage').lean(),
+    GalleryItem.find({}, 'caption alt image').lean(),
+    getSettings(),
+  ]);
+  const map = new Map();
+  const add = (url, label) => {
+    if (!url) return;
+    if (!map.has(url)) map.set(url, []);
+    map.get(url).push(label);
+  };
+  services.forEach((x) => add(x.heroImage, `Service: ${x.name}`));
+  areas.forEach((x) => add(x.heroImage, `Area: ${x.name}`));
+  blogs.forEach((x) => add(x.heroImage, `Blog: ${x.title}`));
+  gallery.forEach((x) => add(x.image, `Gallery: ${x.caption || x.alt}`));
+  add(settings.logo, 'Site Logo');
+  add(settings.favicon, 'Site Favicon');
+  add(settings.defaultOgImage, 'Default OG Image');
+  add(settings.homeContent?.heroImage, 'Home Hero');
+  add(settings.homeContent?.promoBanner?.image, 'Promo Banner');
+  add(settings.homeContent?.commercialSection?.image, 'Commercial Section');
+  (settings.homeContent?.transformations || []).forEach((t) => add(t.image, `Before/After: ${t.title}`));
+  add(settings.aboutContent?.teamImage, 'About Team');
+  add(settings.aboutContent?.equipmentImage1, 'About Equipment 1');
+  add(settings.aboutContent?.equipmentImage2, 'About Equipment 2');
+  return map;
+}
+
+admin.get('/media/status', wrap(async (_q, res) => {
+  const configured = isCloudinaryConfigured();
+  res.json({
+    provider: configured ? 'cloudinary' : 'local',
+    configured,
+    maxFileSizeMB: 8,
+    allowedTypes: Object.keys(MIME),
+  });
+}));
+
+admin.get('/media', wrap(async (q, res) => {
+  const filter = {};
+  if (q.query.section && q.query.section !== 'all') filter.section = String(q.query.section);
+  const [assets, usage] = await Promise.all([
+    MediaAsset.find(filter).sort({ createdAt: -1 }).lean(),
+    computeMediaUsageMap(),
+  ]);
+  res.json(assets.map((a) => ({ ...a, usedIn: usage.get(a.url) || [] })));
+}));
+
+admin.post('/media/upload', uploadMem.single('image'), wrap(async (q, res) => {
+  const asset = await handleImageUpload(q, {
+    title: q.body?.title,
+    alt: q.body?.alt,
+    section: q.body?.section,
+  });
+  log(q, 'upload', 'media', asset._id);
+  res.status(201).json(asset);
+}));
+
+admin.put('/media/:id', wrap(async (q, res) => {
+  const upd = {};
+  if (typeof q.body.title === 'string') upd.title = q.body.title.trim().slice(0, 160);
+  if (typeof q.body.alt === 'string') upd.alt = q.body.alt.trim().slice(0, 240);
+  if (typeof q.body.section === 'string') upd.section = q.body.section;
+  const d = await MediaAsset.findByIdAndUpdate(q.params.id, { $set: upd }, { new: true, runValidators: true });
+  if (!d) return res.status(404).json({ error: 'Not found' });
+  log(q, 'update', 'media', d._id);
+  res.json(d);
+}));
+
+admin.delete('/media/:id', requireAuth(['admin']), wrap(async (q, res) => {
+  const asset = await MediaAsset.findById(q.params.id);
+  if (!asset) return res.status(404).json({ error: 'Not found' });
+
+  const usage = await computeMediaUsageMap();
+  const usedIn = usage.get(asset.url) || [];
+  if (usedIn.length > 0 && q.query.force !== 'true') {
+    return res.status(409).json({
+      error: `Image is currently used in: ${usedIn.join(', ')}. Replace it there first or confirm force delete.`,
+      usedIn,
+    });
+  }
+
+  if (asset.provider === 'cloudinary' && asset.publicId) {
+    await deleteFromCloudinary(asset.publicId).catch(() => {});
+  } else if (asset.provider === 'local' && asset.filename) {
+    removeLocalFile(asset.filename, uploadDir);
+  }
+  await MediaAsset.findByIdAndDelete(asset._id);
+  log(q, 'delete', 'media', asset._id);
+  await bumpContentVersion();
+  res.json({ deleted: true });
+}));
+
+// Backward-compatible quick upload endpoint used by Field image pickers
+admin.post('/upload', uploadMem.single('image'), wrap(async (q, res) => {
+  const asset = await handleImageUpload(q, {
+    title: q.body?.title,
+    alt: q.body?.alt,
+    section: q.body?.section || 'other',
+  });
+  log(q, 'upload', 'media', asset._id);
+  res.status(201).json({ url: asset.url, asset });
+}));
 
 // ---- admin user creation (admin only) ----
 admin.post('/users', requireAuth(['admin']), wrap(async (q, res) => {

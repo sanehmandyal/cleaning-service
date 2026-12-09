@@ -102,22 +102,64 @@ export const GalleryItem = model('GalleryItem', new Schema({
   status,
 }, opts));
 
+export const MediaAsset = model('MediaAsset', new Schema({
+  title: { type: String, trim: true, maxlength: 160, default: 'Untitled image' },
+  alt: { type: String, trim: true, maxlength: 240, default: '' },
+  url: { type: String, required: true, trim: true },
+  publicId: { type: String, trim: true },
+  filename: { type: String, trim: true },
+  section: {
+    type: String,
+    enum: ['hero', 'services', 'gallery', 'areas', 'blog', 'about', 'brand', 'banners', 'other'],
+    default: 'other',
+    index: true,
+  },
+  provider: { type: String, enum: ['cloudinary', 'local', 'static'], default: 'local' },
+  width: Number,
+  height: Number,
+  format: String,
+  bytes: Number,
+  uploadedBy: String,
+}, opts));
+
 export const SiteSettings = model('SiteSettings', new Schema({
   key: { type: String, default: 'main', unique: true },
+  contentVersion: { type: Number, default: 1 },
   businessName: { type: String, default: 'SparkleClean Pro' },
   tagline: { type: String, default: 'Premium Residential & Commercial Cleaning Services' },
+  businessDescription: {
+    type: String,
+    default: 'Top-rated, bonded & insured cleaning specialists delivering spotless residential, deep cleaning, move-in/out, and commercial office care.',
+  },
   phone: { type: String, default: '+1 (800) 555-0199' },
   whatsapp: { type: String, default: '+18005550199' },
   email: { type: String, default: 'contact@sparklecleanpro.com' },
   addressLine: { type: String, default: 'Greater Metropolitan Area & Surrounding Suburbs' }, // service-area business
+  serviceLocationsNote: { type: String, default: 'Serving Downtown Metro, Westside Suburbs, North Tech Corridor & South Bay' },
   openingHours: { type: String, default: 'Mon - Sat: 7:30 AM - 7:00 PM | Sun: 9:00 AM - 4:00 PM' },
   mapEmbedUrl: { type: String, default: '' },
   logo: { type: String, default: '/images/logo.svg' },
+  logoAlt: { type: String, default: 'SparkleClean Pro logo' },
+  favicon: { type: String, default: '/images/logo.svg' },
+  footerDescription: {
+    type: String,
+    default: 'Licensed, bonded, and eco-certified residential and commercial cleaning teams committed to spotless spaces across every neighborhood.',
+  },
+  footerBadge: { type: String, default: 'Licensed, Bonded & Insured' },
+  copyrightText: { type: String, default: '' },
   social: { facebook: String, instagram: String, googleBusiness: String, linkedin: String },
   analytics: { ga4Id: String, gscVerification: String },
   defaultOgImage: { type: String, default: '/images/hero-home.jpg' },
   homeMetaTitle: { type: String, default: 'SparkleClean Pro | Trusted Home & Commercial Cleaning Services' },
   homeMetaDescription: { type: String, default: 'Top-rated, bonded & insured cleaning professionals. Residential, deep cleaning, move-in/out, and commercial cleaning with our 100% satisfaction guarantee.' },
+  homeContent: {
+    type: Schema.Types.Mixed,
+    default: () => ({}),
+  },
+  aboutContent: {
+    type: Schema.Types.Mixed,
+    default: () => ({}),
+  },
 }, opts));
 
 export const BacklinkProspect = model('BacklinkProspect', new Schema({
