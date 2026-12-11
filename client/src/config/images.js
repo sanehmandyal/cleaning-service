@@ -176,27 +176,11 @@ export const IMAGE_MANIFEST = {
 
 export const FALLBACK_IMAGE = '/images/hero-home.jpg';
 
-const API_ORIGIN = (() => {
-  const env = import.meta.env.VITE_API_URL;
-  if (env) return env.replace(/\/api\/?$/, '');
-  if (typeof window !== 'undefined') {
-    const h = window.location.hostname;
-    if (h === 'localhost' || h === '127.0.0.1') return '';
-  }
-  return 'https://cleaning-service-api-29vb.onrender.com';
-})();
-
-/**
- * Resolves stored image URLs across devices:
- * - Absolute https:// (e.g. Cloudinary) URLs get optional auto-format/quality optimization.
- * - Relative /uploads/... URLs resolve to the live backend origin so mobile/other devices load them reliably.
- * - Relative /images/... local static assets stay root-relative.
- */
 export function resolveImageUrl(src, { width } = {}) {
   if (!src) return '';
   const trimmed = String(src).trim();
   if (trimmed.startsWith('/uploads/')) {
-    return `${API_ORIGIN}${trimmed}`;
+    return trimmed;
   }
   if (trimmed.includes('res.cloudinary.com/') && trimmed.includes('/upload/')) {
     const trans = width ? `f_auto,q_auto,w_${width},c_limit` : 'f_auto,q_auto';

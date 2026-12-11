@@ -1,13 +1,8 @@
 import axios from 'axios';
 
-const resolveBaseUrl = () => {
-  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
-  // Use same-origin /api so Vite dev proxy (localhost) and Vercel rewrites (/api/* -> Render)
-  // avoid cross-origin CORS blocks on desktop & mobile browsers.
-  return '/api';
-};
-
-export const api = axios.create({ baseURL: resolveBaseUrl(), timeout: 60000 });
+// Always use same-origin /api so Vite dev proxy (localhost), Vercel rewrites (/api/* -> Render),
+// and direct Render hosting work identically with zero cross-origin CORS issues or URL overrides.
+export const api = axios.create({ baseURL: '/api', timeout: 60000 });
 
 // Auth session token only (never stores website content locally)
 export const getToken = () => { try { return sessionStorage.getItem('adm_token'); } catch { return null; } };
