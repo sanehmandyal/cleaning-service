@@ -372,18 +372,24 @@ export function BeforeAfterShowcase() {
         {/* Card Showcase */}
         {curr && (
           <div className="rounded-3xl bg-white border border-slate-200 shadow-xl overflow-hidden grid lg:grid-cols-12 items-center">
-            <div className="lg:col-span-7 relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-slate-100">
-              <SmartImage
-                src={curr.image}
-                alt={curr.imageAlt || curr.title}
-                w={1400}
-                h={875}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute top-4 left-4 bg-navy-900/90 text-white text-xs font-bold px-3 py-1.5 rounded-lg backdrop-blur-md">
-                AFTER · SparkleClean Standard
+            <div className="lg:col-span-7">
+              <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-slate-100">
+                <SmartImage
+                  src={curr.image}
+                  alt={curr.imageAlt || curr.title}
+                  w={1400}
+                  h={875}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute top-3 left-3 sm:top-4 sm:left-4 bg-navy-900/90 text-white text-[11px] sm:text-xs font-bold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg backdrop-blur-md">
+                  AFTER · SparkleClean Standard
+                </div>
+                <div className="hidden sm:flex absolute bottom-3 left-3 right-3 bg-white/95 backdrop-blur-md rounded-xl p-3 border border-slate-200 shadow-md flex-row items-center justify-between gap-4 text-xs">
+                  <span className="font-semibold text-rose-600">Before: {curr.beforeTag}</span>
+                  <span className="font-semibold text-emerald-600">After: {curr.afterTag}</span>
+                </div>
               </div>
-              <div className="absolute bottom-3 left-3 right-3 bg-white/95 backdrop-blur-md rounded-xl p-3 border border-slate-200 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4 text-xs">
+              <div className="sm:hidden bg-slate-50 border-t border-b border-slate-200 px-4 py-3 flex flex-col gap-1 text-xs">
                 <span className="font-semibold text-rose-600">Before: {curr.beforeTag}</span>
                 <span className="font-semibold text-emerald-600">After: {curr.afterTag}</span>
               </div>

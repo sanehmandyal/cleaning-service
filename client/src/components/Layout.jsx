@@ -114,7 +114,7 @@ export default function Layout() {
 
       <main id="main"><Outlet /></main>
 
-      <footer className="bg-navy-900 text-slate-300">
+      <footer className={`bg-navy-900 text-slate-300 ${(st.phone || st.whatsapp) ? 'pb-24 md:pb-0' : ''}`}>
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <div className="flex items-center gap-2">
@@ -187,9 +187,9 @@ export default function Layout() {
             </ul>
           </div>
         </div>
-        <div className="border-t border-white/10 px-4 py-6 text-center text-xs text-slate-400 sm:px-6 flex flex-col sm:flex-row items-center justify-between max-w-6xl mx-auto gap-3">
+        <div className="border-t border-white/10 px-4 py-6 text-center text-xs text-slate-400 sm:px-6 flex flex-col sm:flex-row flex-wrap items-center justify-between max-w-6xl mx-auto gap-3">
           <span>{st.copyrightText || `© ${new Date().getFullYear()} ${st.businessName}. All rights reserved.`}</span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <Link to="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link>
             <span>·</span>
             <Link to="/terms-and-conditions" className="hover:text-white transition-colors">Terms of Service</Link>
@@ -200,7 +200,7 @@ export default function Layout() {
       </footer>
 
       {(st.phone || st.whatsapp) && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-slate-200 bg-white p-2 md:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-slate-200 bg-white/95 backdrop-blur px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] md:hidden">
           {st.phone && <a href={`tel:${st.phone}`} onClick={() => track('call_click')} className="btn btn-primary flex-1"><Phone size={16} /> Call</a>}
           {st.whatsapp && <a href={waLink(st.whatsapp)} onClick={() => track('whatsapp_click')} target="_blank" rel="noopener noreferrer" className="btn btn-ghost flex-1"><MessageCircle size={16} /> WhatsApp</a>}
         </div>
