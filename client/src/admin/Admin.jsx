@@ -370,7 +370,13 @@ export function Login() {
       setToken(r.data.token);
       nav('/admin');
     } catch (error) {
-      setErr(error.response?.data?.error || 'Invalid email or password');
+      if (!error.response) {
+        setErr('Unable to reach server (network or CORS error). Please check your connection or try again.');
+      } else if (error.response.status === 429) {
+        setErr('Too many sign-in attempts. Please wait a few minutes and try again.');
+      } else {
+        setErr(error.response?.data?.error || 'Invalid email or password');
+      }
     } finally {
       setLoading(false);
     }

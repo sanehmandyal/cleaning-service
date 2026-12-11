@@ -2,11 +2,9 @@ import axios from 'axios';
 
 const resolveBaseUrl = () => {
   if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
-  if (typeof window !== 'undefined') {
-    const h = window.location.hostname;
-    if (h === 'localhost' || h === '127.0.0.1') return '/api';
-  }
-  return 'https://cleaning-service-api-29vb.onrender.com/api';
+  // Use same-origin /api so Vite dev proxy (localhost) and Vercel rewrites (/api/* -> Render)
+  // avoid cross-origin CORS blocks on desktop & mobile browsers.
+  return '/api';
 };
 
 export const api = axios.create({ baseURL: resolveBaseUrl(), timeout: 60000 });
