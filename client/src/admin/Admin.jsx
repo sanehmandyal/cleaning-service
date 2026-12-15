@@ -15,25 +15,124 @@ import {
   Cloud,
   HardDrive,
   Copy,
-  Check
+  Check,
+  Plus
 } from 'lucide-react';
 import { api, getToken, setToken, emitContentUpdated } from '../api.js';
-import { resolveImageUrl, FALLBACK_IMAGE } from '../config/images.js';
-import { defaultHomeContent, defaultAboutContent } from '../data.js';
+import { resolveImageUrl, FALLBACK_IMAGE, IMAGE_MANIFEST } from '../config/images.js';
+import { defaultHomeContent, defaultAboutContent, defaultPagesContent } from '../data.js';
 
 const csv = (v) => (Array.isArray(v) ? v.join(', ') : v || '');
 const lines = (v) => (Array.isArray(v) ? v.join('\n') : v || '');
-const faqText = (v) => (v || []).map((f) => `${f.q} || ${f.a}`).join('\n');
-const parseFaq = (t) => t.split('\n').map((l) => l.split('||').map((x) => x.trim())).filter((x) => x[0] && x[1]).map(([q, a]) => ({ q, a }));
+const faqText = (v) => (Array.isArray(v) ? v : []).map((f) => `${f.q} || ${f.a}`).join('\n');
+const parseFaq = (t) =>
+  String(t || '')
+    .split('\n')
+    .map((l) => l.split('||').map((x) => x.trim()))
+    .filter((x) => x[0] && x[1])
+    .map(([q, a]) => ({ q, a }));
 const dateIn = (v) => (v ? String(v).slice(0, 10) : '');
+const cleanSlug = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
-const MEDIA_SECTIONS = ['general', 'hero', 'services', 'gallery', 'about', 'areas', 'blog', 'branding', 'transformations'];
+const MEDIA_SECTIONS = ['hero', 'services', 'gallery', 'areas', 'blog', 'about', 'brand', 'banners', 'transformations', 'other'];
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
-const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/x-icon', 'image/vnd.microsoft.icon'];
+
+const BUILTIN_MEDIA_ASSETS = Object.entries(IMAGE_MANIFEST).map(([key, item]) => ({
+  _id: `builtin-${key}`,
+  title: item.alt.split(',')[0].slice(0, 80),
+  alt: item.alt,
+  url: item.jpg,
+  section: key.startsWith('service')
+    ? 'services'
+    : key.startsWith('gallery')
+      ? 'gallery'
+      : key.startsWith('area')
+        ? 'areas'
+        : key.startsWith('blog')
+          ? 'blog'
+          : key.startsWith('transform')
+            ? 'transformations'
+            : key === 'heroHome'
+              ? 'hero'
+              : key === 'cleaningTeam' || key.startsWith('equipment')
+                ? 'about'
+                : 'services',
+  provider: 'builtin',
+  width: item.w,
+  height: item.h,
+  builtin: true,
+}));
+
+function normalizeSection(sec) {
+  if (!sec) return 'other';
+  if (sec === 'branding') return 'brand';
+  if (sec === 'general') return 'other';
+  return MEDIA_SECTIONS.includes(sec) ? sec : 'other';
+}
+
+// Client-side resize & compression so huge mobile camera photos always upload quickly & cleanly
+async function prepareUploadFile(file) {
+  if (!file) return file;
+  const nameLower = (file.name || '').toLowerCase();
+  if (file.type.includes('icon') || nameLower.endsWith('.ico')) return file;
+  if (file.size <= 900 * 1024 && ALLOWED_MIME.includes(file.type)) return file;
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const maxDim = 1920;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const outType = file.type === 'image/png' && file.size < 2 * 1024 * 1024 ? 'image/png' : 'image/jpeg';
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(objUrl);
+            if (!blob || (blob.size > file.size && ALLOWED_MIME.includes(file.type))) {
+              resolve(file);
+            } else {
+              const ext = outType === 'image/png' ? '.png' : '.jpg';
+              const baseName = (file.name || 'upload').replace(/\.[^.]+$/, '');
+              resolve(new File([blob], `${baseName}${ext}`, { type: outType }));
+            }
+          },
+          outType,
+          0.86
+        );
+      } catch {
+        URL.revokeObjectURL(objUrl);
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      resolve(file);
+    };
+    img.src = objUrl;
+  });
+}
 
 const SEO = [
-  ['metaTitle', 'Meta title (aim ≲ 60 chars)'], ['metaDescription', 'Meta description (aim ≲ 160 chars)', 'area'],
-  ['canonicalUrl', 'Canonical URL (leave blank for default)'], ['noindex', 'Noindex (hide from search & sitemap)', 'check'],
+  ['metaTitle', 'Meta title (aim ≲ 60 chars)'],
+  ['metaDescription', 'Meta description (aim ≲ 160 chars)', 'area'],
+  ['canonicalUrl', 'Canonical URL (leave blank for default)'],
+  ['noindex', 'Noindex (hide from search & sitemap)', 'check'],
   ['focusKeyword', 'Primary keyword / intent'],
 ];
 const STATUS = ['draft', 'published', 'archived'];
@@ -42,17 +141,19 @@ const CONTENT_RESOURCES = ['services', 'areas', 'blog', 'testimonials', 'gallery
 const RES = {
   services: {
     title: 'Services',
+    required: ['name'],
     cols: ['name', 'priceNote', 'status', 'category', 'sortOrder'],
     fields: [
-      ['name', 'Service Name'], ['slug', 'Slug (blank = auto from name)'],
+      ['name', 'Service Name *'],
+      ['slug', 'Slug (auto-generated if blank)'],
       ['category', 'Category', 'select', ['residential', 'commercial', 'specialist']],
       ['status', 'Publish Status', 'select', STATUS],
-      ['sortOrder', 'Display Order (lower shows first)', 'number'],
-      ['priceNote', 'Pricing / Quotation Label (e.g. From $120 / visit)'],
+      ['sortOrder', 'Display Order (0, 1, 2...)', 'number'],
+      ['priceNote', 'Pricing / Quotation Label (e.g. Free custom quote)'],
       ['summary', 'Short Card Description'],
       ['content', 'Full Service Description (blank line = new paragraph)', 'area'],
       ['heroImage', 'Service Image', 'image', 'services'],
-      ['heroImageAlt', 'Image Alt Text (describe the photo for SEO & accessibility)'],
+      ['heroImageAlt', 'Image Alt Text (describe the photo clearly)'],
       ['inclusions', 'Service Features / Inclusions (one per line)', 'lines'],
       ['suitableFor', 'Suitable For (one per line)', 'lines'],
       ['process', 'Step-by-Step Process (one per line)', 'lines'],
@@ -60,110 +161,167 @@ const RES = {
       ['faqs', 'FAQs (question || answer, one per line)', 'faq'],
       ['relatedServices', 'Related service slugs (comma separated)', 'csv'],
       ['areas', 'Area slugs (comma separated)', 'csv'],
-      ...SEO
-    ]
+      ...SEO,
+    ],
   },
   areas: {
     title: 'Service areas',
+    required: ['name'],
     cols: ['name', 'status', 'sortOrder'],
     fields: [
-      ['name', 'Area name'], ['slug', 'Slug'], ['status', 'Status', 'select', STATUS], ['sortOrder', 'Sort order', 'number'], ['intro', 'Intro'],
-      ['localContent', 'Genuine local content (unique per area)', 'area'], ['coverageNote', 'Real coverage / travel limits', 'area'],
-      ['heroImage', 'Image', 'image', 'areas'], ['heroImageAlt', 'Image alt text'], ['services', 'Service slugs available here (comma separated)', 'csv'],
-      ['nearbyAreas', 'Nearby area slugs (comma separated)', 'csv'], ['faqs', 'FAQs (question || answer)', 'faq'], ...SEO
-    ]
+      ['name', 'Area name *'],
+      ['slug', 'Slug'],
+      ['status', 'Status', 'select', STATUS],
+      ['sortOrder', 'Sort order', 'number'],
+      ['intro', 'Intro'],
+      ['localContent', 'Genuine local content (unique per area)', 'area'],
+      ['coverageNote', 'Real coverage / travel limits', 'area'],
+      ['heroImage', 'Image', 'image', 'areas'],
+      ['heroImageAlt', 'Image alt text'],
+      ['services', 'Service slugs available here (comma separated)', 'csv'],
+      ['nearbyAreas', 'Nearby area slugs (comma separated)', 'csv'],
+      ['faqs', 'FAQs (question || answer)', 'faq'],
+      ...SEO,
+    ],
   },
   blog: {
     title: 'Blog',
+    required: ['title'],
     cols: ['title', 'status'],
     fields: [
-      ['title', 'Title'], ['slug', 'Slug'], ['status', 'Status', 'select', STATUS], ['author', 'Author'], ['publishedAt', 'Publish date (future = scheduled)', 'date'],
-      ['excerpt', 'Excerpt'], ['content', 'Content', 'area'], ['heroImage', 'Image', 'image', 'blog'], ['heroImageAlt', 'Image alt text'],
-      ['relatedServices', 'Related service slugs (comma separated)', 'csv'], ...SEO
-    ]
+      ['title', 'Title *'],
+      ['slug', 'Slug'],
+      ['status', 'Status', 'select', STATUS],
+      ['author', 'Author'],
+      ['publishedAt', 'Publish date (future = scheduled)', 'date'],
+      ['excerpt', 'Excerpt'],
+      ['content', 'Content', 'area'],
+      ['heroImage', 'Image', 'image', 'blog'],
+      ['heroImageAlt', 'Image alt text'],
+      ['relatedServices', 'Related service slugs (comma separated)', 'csv'],
+      ...SEO,
+    ],
   },
   testimonials: {
     title: 'Testimonials',
+    required: ['name', 'text'],
     cols: ['name', 'location', 'status', 'consentGiven'],
     fields: [
-      ['name', 'Customer name'], ['location', 'Location'], ['text', 'Review text (genuine only)', 'area'], ['source', 'Source (e.g. Google)'],
-      ['consentGiven', 'Customer consented to publishing', 'check'], ['status', 'Status', 'select', STATUS]
-    ]
+      ['name', 'Customer name *'],
+      ['location', 'Location'],
+      ['text', 'Review text (genuine only) *', 'area'],
+      ['source', 'Source (e.g. Google)'],
+      ['consentGiven', 'Customer consented to publishing', 'check'],
+      ['status', 'Status', 'select', STATUS],
+    ],
   },
   gallery: {
     title: 'Gallery',
+    required: ['image', 'alt'],
     cols: ['caption', 'serviceSlug', 'status'],
     fields: [
-      ['image', 'Image', 'image', 'gallery'], ['alt', 'Alt text (required)'], ['caption', 'Caption'],
-      ['serviceSlug', 'Service slug (e.g. home-cleaning, deep-cleaning, window-glass-cleaning)'], ['areaSlug', 'Area slug'],
-      ['status', 'Status', 'select', STATUS]
-    ]
+      ['image', 'Image *', 'image', 'gallery'],
+      ['alt', 'Alt text (required) *'],
+      ['caption', 'Caption'],
+      ['serviceSlug', 'Service slug (e.g. home-cleaning, deep-cleaning, window-glass-cleaning)'],
+      ['areaSlug', 'Area slug'],
+      ['status', 'Status', 'select', STATUS],
+    ],
   },
   backlinks: {
     title: 'Backlink prospects',
+    required: ['website'],
     cols: ['website', 'status', 'followUpDate'],
     fields: [
-      ['website', 'Website'], ['contactUrl', 'Contact page URL'], ['category', 'Category', 'select', ['association', 'directory', 'property-mgmt', 'real-estate', 'facility-mgmt', 'contractor', 'hospitality', 'supplier', 'publication', 'sponsorship', 'other']],
-      ['relevance', 'Why relevant'], ['opportunity', 'Opportunity'], ['valueOffered', 'Value we offer'],
+      ['website', 'Website *'],
+      ['contactUrl', 'Contact page URL'],
+      ['category', 'Category', 'select', ['association', 'directory', 'property-mgmt', 'real-estate', 'facility-mgmt', 'contractor', 'hospitality', 'supplier', 'publication', 'sponsorship', 'other']],
+      ['relevance', 'Why relevant'],
+      ['opportunity', 'Opportunity'],
+      ['valueOffered', 'Value we offer'],
       ['status', 'Status', 'select', ['identified', 'contacted', 'replied', 'agreed', 'live-unverified', 'verified-live', 'lost', 'declined']],
-      ['followUpDate', 'Follow-up date', 'date'], ['linkUrl', 'Live link URL (required to verify)'], ['referralNote', 'Referral traffic note'], ['notes', 'Notes', 'area']
-    ]
+      ['followUpDate', 'Follow-up date', 'date'],
+      ['linkUrl', 'Live link URL (required to verify)'],
+      ['referralNote', 'Referral traffic note'],
+      ['notes', 'Notes', 'area'],
+    ],
   },
   citations: {
     title: 'Citations',
+    required: ['directory'],
     cols: ['directory', 'status'],
     fields: [
-      ['directory', 'Directory'], ['url', 'Listing URL'], ['nameUsed', 'Name used'], ['phoneUsed', 'Phone used'], ['addressUsed', 'Address used'], ['websiteUsed', 'Website used'],
-      ['status', 'Status', 'select', ['planned', 'submitted', 'verified-live', 'needs-fix', 'rejected']], ['notes', 'Notes', 'area']
-    ]
+      ['directory', 'Directory *'],
+      ['url', 'Listing URL'],
+      ['nameUsed', 'Name used'],
+      ['phoneUsed', 'Phone used'],
+      ['addressUsed', 'Address used'],
+      ['websiteUsed', 'Website used'],
+      ['status', 'Status', 'select', ['planned', 'submitted', 'verified-live', 'needs-fix', 'rejected']],
+      ['notes', 'Notes', 'area'],
+    ],
   },
   outreach: {
     title: 'Outreach log',
     cols: ['channel', 'summary'],
-    fields: [['channel', 'Channel', 'select', ['email', 'phone', 'in-person', 'form', 'social']], ['summary', 'What was sent / discussed', 'area'], ['outcome', 'Outcome']]
+    fields: [
+      ['channel', 'Channel', 'select', ['email', 'phone', 'in-person', 'form', 'social']],
+      ['summary', 'What was sent / discussed', 'area'],
+      ['outcome', 'Outcome'],
+    ],
   },
   seotasks: {
     title: 'Keyword map & SEO tasks',
+    required: ['title'],
     cols: ['title', 'primaryKeyword', 'done'],
     fields: [
-      ['title', 'Task'], ['pageType', 'Page type'], ['pageSlug', 'Page slug'], ['primaryKeyword', 'Primary keyword'], ['secondaryKeywords', 'Secondary keywords (comma separated)', 'csv'],
-      ['intent', 'Intent', 'select', ['commercial', 'local', 'informational', 'navigational']], ['done', 'Done', 'check'], ['notes', 'Notes', 'area']
-    ]
+      ['title', 'Task *'],
+      ['pageType', 'Page type'],
+      ['pageSlug', 'Page slug'],
+      ['primaryKeyword', 'Primary keyword'],
+      ['secondaryKeywords', 'Secondary keywords (comma separated)', 'csv'],
+      ['intent', 'Intent', 'select', ['commercial', 'local', 'informational', 'navigational']],
+      ['done', 'Done', 'check'],
+      ['notes', 'Notes', 'area'],
+    ],
   },
   redirects: {
     title: 'Redirects (301)',
+    required: ['from', 'to'],
     cols: ['from', 'to'],
-    fields: [['from', 'From path (e.g. /old-page)'], ['to', 'To path or URL'], ['code', 'Code', 'number']]
-  }
+    fields: [['from', 'From path (e.g. /old-page) *'], ['to', 'To path or URL *'], ['code', 'Code', 'number']],
+  },
 };
 
 // -------------------------------------------------------------
-// REUSABLE IMAGE PICKER + UPLOADER + MEDIA LIBRARY MODAL
+// REUSABLE IMAGE PICKER + DEVICE UPLOADER + MEDIA LIBRARY MODAL
 // -------------------------------------------------------------
 function MediaPickerModal({ open, onClose, onSelect }) {
-  const [items, setItems] = useState([]);
+  const [uploadedItems, setUploadedItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState('all');
 
   useEffect(() => {
     if (!open) return;
     setLoading(true);
-    api.get('/admin/media')
-      .then((r) => setItems(r.data || []))
-      .catch(() => setItems([]))
+    api
+      .get('/admin/media')
+      .then((r) => setUploadedItems(Array.isArray(r.data) ? r.data : []))
+      .catch(() => setUploadedItems([]))
       .finally(() => setLoading(false));
   }, [open]);
 
   if (!open) return null;
-  const visible = filter === 'all' ? items : items.filter((x) => x.section === filter);
+  const combined = [...uploadedItems, ...BUILTIN_MEDIA_ASSETS];
+  const visible = filter === 'all' ? combined : combined.filter((x) => x.section === filter);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
       <div className="flex max-h-[85vh] w-full max-w-4xl flex-col rounded-2xl bg-white shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
-            <h3 className="text-lg font-bold text-navy-900">Choose from Media Library</h3>
-            <p className="text-xs text-slate-500">Select any previously uploaded image across devices</p>
+            <h3 className="text-lg font-bold text-navy-900">Choose Image from Library</h3>
+            <p className="text-xs text-slate-500">Pick from your uploaded media or built-in photography</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Close modal">
             <X size={20} />
@@ -187,11 +345,9 @@ function MediaPickerModal({ open, onClose, onSelect }) {
 
         <div className="flex-1 overflow-y-auto p-5">
           {loading ? (
-            <p className="text-sm text-slate-500 py-8 text-center">Loading media assets...</p>
+            <p className="text-sm text-slate-500 py-8 text-center">Loading images…</p>
           ) : visible.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-500">
-              No uploaded images in this category yet. Use the Upload button on the form or open Media Library.
-            </div>
+            <div className="py-12 text-center text-sm text-slate-500">No images in this category yet.</div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {visible.map((asset) => (
@@ -208,13 +364,17 @@ function MediaPickerModal({ open, onClose, onSelect }) {
                     <img
                       src={resolveImageUrl(asset.url)}
                       alt={asset.alt || asset.title}
-                      onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
+                      onError={(e) => {
+                        e.currentTarget.src = FALLBACK_IMAGE;
+                      }}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform"
                     />
                   </div>
                   <div className="p-2">
                     <p className="truncate text-xs font-semibold text-navy-900">{asset.title || 'Untitled'}</p>
-                    <p className="truncate text-[10px] text-slate-500 capitalize">{asset.section} · {asset.provider}</p>
+                    <p className="truncate text-[10px] text-slate-500 capitalize">
+                      {asset.section} · {asset.provider}
+                    </p>
                   </div>
                 </button>
               ))}
@@ -226,43 +386,46 @@ function MediaPickerModal({ open, onClose, onSelect }) {
   );
 }
 
-function ImagePickerField({ label, value, onChange, section = 'general', onAltSuggest }) {
+function ImagePickerField({ label, value, onChange, section = 'other', onAltSuggest }) {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [err, setErr] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
 
   async function handleFileChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
     setErr('');
 
-    if (!ALLOWED_MIME.includes(file.type)) {
-      setErr('Please choose a JPEG, PNG, WebP, or AVIF image.');
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setErr('Image is too large. Maximum allowed size is 8 MB.');
+    if (!rawFile.type.startsWith('image/') && !/\.(jpg|jpeg|png|webp|avif|ico|heic)$/i.test(rawFile.name)) {
+      setErr('Please choose a valid image file from your device.');
+      e.target.value = '';
       return;
     }
 
     setUploading(true);
     setProgress(5);
-    const fd = new FormData();
-    fd.append('image', file);
-    fd.append('section', section || 'general');
-    fd.append('title', file.name.replace(/\.[^.]+$/, ''));
-
     try {
+      const file = await prepareUploadFile(rawFile);
+      if (file.size > MAX_UPLOAD_BYTES) {
+        setErr('Image is larger than 8 MB even after compression. Choose a smaller photo.');
+        return;
+      }
+
+      const fd = new FormData();
+      fd.append('image', file);
+      fd.append('section', normalizeSection(section));
+      fd.append('title', file.name.replace(/\.[^.]+$/, ''));
+
       const r = await api.post('/admin/upload', fd, {
         onUploadProgress: (ev) => {
           if (ev.total) setProgress(Math.round((ev.loaded / ev.total) * 100));
-        }
+        },
       });
       onChange(r.data.url);
       if (onAltSuggest && r.data.asset?.alt) onAltSuggest(r.data.asset.alt);
     } catch (er) {
-      setErr(er.response?.data?.error || 'Upload failed. Please try again.');
+      setErr(er.response?.data?.error || 'Upload failed. Ensure your backend has deployed latest upload support.');
     } finally {
       setUploading(false);
       setProgress(0);
@@ -275,11 +438,7 @@ function ImagePickerField({ label, value, onChange, section = 'general', onAltSu
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium text-navy-900">{label}</span>
         {value && (
-          <button
-            type="button"
-            onClick={() => onChange('')}
-            className="text-xs font-medium text-red-600 hover:underline"
-          >
+          <button type="button" onClick={() => onChange('')} className="text-xs font-medium text-red-600 hover:underline">
             Remove image
           </button>
         )}
@@ -291,7 +450,9 @@ function ImagePickerField({ label, value, onChange, section = 'general', onAltSu
             <img
               src={resolveImageUrl(value)}
               alt="Preview"
-              onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
+              onError={(e) => {
+                e.currentTarget.src = FALLBACK_IMAGE;
+              }}
               className="h-full w-full object-cover"
             />
           </div>
@@ -305,14 +466,7 @@ function ImagePickerField({ label, value, onChange, section = 'general', onAltSu
           <div className="flex flex-wrap gap-2">
             <label className="btn btn-primary !py-1.5 !px-3 text-xs cursor-pointer inline-flex items-center gap-1.5">
               <Upload size={14} /> {uploading ? `Uploading ${progress}%` : 'Upload from Device'}
-              <input
-                type="file"
-                className="sr-only"
-                accept="image/jpeg,image/png,image/webp,image/avif"
-                aria-label={label}
-                disabled={uploading}
-                onChange={handleFileChange}
-              />
+              <input type="file" className="sr-only" accept="image/*" aria-label={label} disabled={uploading} onChange={handleFileChange} />
             </label>
             <button
               type="button"
@@ -396,7 +550,7 @@ export function Login() {
       <form onSubmit={go} className="card w-full max-w-sm space-y-4 shadow-xl border border-slate-200">
         <div className="space-y-1">
           <h1 className="text-2xl font-black text-navy-900">Admin sign in</h1>
-          <p className="text-xs text-slate-500">Sign in to manage website content across all devices</p>
+          <p className="text-xs text-slate-500">Sign in to manage every page, section, and image across all devices</p>
         </div>
 
         <label className="block text-sm font-medium text-slate-700">
@@ -435,7 +589,11 @@ export function Login() {
           </div>
         </label>
 
-        {err && <p role="alert" className="text-sm font-medium text-red-600 bg-red-50 p-2.5 rounded-lg border border-red-200">{err}</p>}
+        {err && (
+          <p role="alert" className="text-sm font-medium text-red-600 bg-red-50 p-2.5 rounded-lg border border-red-200">
+            {err}
+          </p>
+        )}
 
         <button type="submit" disabled={loading} className="btn btn-primary w-full !py-2.5">
           {loading ? 'Verifying...' : 'Sign in'}
@@ -443,7 +601,9 @@ export function Login() {
 
         <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
           <span>Need help?</span>
-          <Link to="/" className="text-brand hover:underline">Return to Home</Link>
+          <Link to="/" className="text-brand hover:underline">
+            Return to Home
+          </Link>
         </div>
       </form>
     </div>
@@ -453,6 +613,7 @@ export function Login() {
 const menu = [
   ['', 'Dashboard'],
   ['sections', 'Homepage & About CMS'],
+  ['pages', 'All Pages CMS'],
   ['media', 'Media Library'],
   ['services', 'Services'],
   ['gallery', 'Gallery'],
@@ -466,7 +627,7 @@ const menu = [
   ['redirects', 'Redirects'],
   ['backlinks', 'Backlinks'],
   ['citations', 'Citations'],
-  ['outreach', 'Outreach']
+  ['outreach', 'Outreach'],
 ];
 
 export function AdminLayout() {
@@ -495,18 +656,32 @@ export function AdminLayout() {
               end={to === ''}
               to={`/admin/${to}`}
               onClick={() => setOpen(false)}
-              className={({ isActive }) => `block rounded-lg px-3 py-2 transition ${isActive ? 'bg-brand text-white font-semibold' : 'hover:bg-white/10 text-slate-200'}`}
+              className={({ isActive }) =>
+                `block rounded-lg px-3 py-2 transition ${isActive ? 'bg-brand text-white font-semibold' : 'hover:bg-white/10 text-slate-200'}`
+              }
             >
               {l}
             </NavLink>
           ))}
         </nav>
         <div className="mt-6 pt-4 border-t border-white/10 space-y-2">
-          <Link to="/" className="block px-3 text-xs text-brand-100 hover:underline">← View public website</Link>
-          <button className="block px-3 text-xs text-slate-400 hover:text-white underline" onClick={() => { setToken(null); nav('/admin/login'); }}>Sign out</button>
+          <Link to="/" className="block px-3 text-xs text-brand-100 hover:underline">
+            ← View public website
+          </Link>
+          <button
+            className="block px-3 text-xs text-slate-400 hover:text-white underline"
+            onClick={() => {
+              setToken(null);
+              nav('/admin/login');
+            }}
+          >
+            Sign out
+          </button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 p-4 md:p-8"><Outlet /></main>
+      <main className="min-w-0 flex-1 p-4 md:p-8">
+        <Outlet />
+      </main>
     </div>
   );
 }
@@ -522,7 +697,10 @@ export function Dashboard() {
   useEffect(() => {
     api.get('/admin/dashboard').then((r) => setD(r.data));
     api.get('/admin/seo-audit').then((r) => setA(r.data));
-    api.get('/admin/media/status').then((r) => setMediaStatus(r.data)).catch(() => {});
+    api
+      .get('/admin/media/status')
+      .then((r) => setMediaStatus(r.data))
+      .catch(() => setMediaStatus({ provider: 'unavailable', configured: false }));
   }, []);
 
   if (!d) return <p>Loading…</p>;
@@ -539,14 +717,23 @@ export function Dashboard() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-500">Central MongoDB CMS — changes published here appear immediately on mobile, tablet, and desktop visitors.</p>
+          <p className="mt-1 text-sm text-slate-500">
+            Central MongoDB CMS — changes published here appear immediately on mobile, tablet, and desktop visitors.
+          </p>
         </div>
         {mediaStatus && (
-          <div className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold border ${
-            mediaStatus.configured ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'
-          }`}>
+          <div
+            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold border ${
+              mediaStatus.configured ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'
+            }`}
+          >
             {mediaStatus.configured ? <Cloud size={15} /> : <HardDrive size={15} />}
-            Image Storage: {mediaStatus.configured ? 'Cloudinary Cloud Active' : 'Local Server Fallback'}
+            Image Storage:{' '}
+            {mediaStatus.configured
+              ? 'Cloudinary Cloud Active'
+              : mediaStatus.provider === 'unavailable'
+                ? 'Render API Needs Redeploy for Media Library'
+                : 'Local Server Fallback'}
           </div>
         )}
       </div>
@@ -567,20 +754,20 @@ export function Dashboard() {
           <h2 className="text-lg font-bold text-navy-900">Quick CMS Shortcuts</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Link to="/admin/sections" className="rounded-xl border border-slate-200 p-3.5 hover:border-brand transition">
-              <p className="font-semibold text-sm text-navy-900">Edit Hero & Sections</p>
-              <p className="text-xs text-slate-500 mt-1">Hero photo, promo banner, About page & Before/After photos</p>
+              <p className="font-semibold text-sm text-navy-900">Homepage & About CMS</p>
+              <p className="text-xs text-slate-500 mt-1">Hero photo, promo banner, toolkit, checklist, vetting & About page</p>
+            </Link>
+            <Link to="/admin/pages" className="rounded-xl border border-slate-200 p-3.5 hover:border-brand transition">
+              <p className="font-semibold text-sm text-navy-900">All Public Pages CMS</p>
+              <p className="text-xs text-slate-500 mt-1">Edit Why Choose Us, Packages, FAQs, Contact, Privacy & Terms</p>
             </Link>
             <Link to="/admin/media" className="rounded-xl border border-slate-200 p-3.5 hover:border-brand transition">
               <p className="font-semibold text-sm text-navy-900">Upload & Manage Images</p>
-              <p className="text-xs text-slate-500 mt-1">Upload from phone/PC, inspect usage & delete unused files</p>
+              <p className="text-xs text-slate-500 mt-1">Upload from phone/PC, browse site library & inspect usage</p>
             </Link>
             <Link to="/admin/services" className="rounded-xl border border-slate-200 p-3.5 hover:border-brand transition">
-              <p className="font-semibold text-sm text-navy-900">Manage Cleaning Services</p>
-              <p className="text-xs text-slate-500 mt-1">Add/edit/reorder services, prices, features & photos</p>
-            </Link>
-            <Link to="/admin/settings" className="rounded-xl border border-slate-200 p-3.5 hover:border-brand transition">
-              <p className="font-semibold text-sm text-navy-900">Business & Footer Info</p>
-              <p className="text-xs text-slate-500 mt-1">Logo, favicon, phone, WhatsApp, email, address & SEO</p>
+              <p className="font-semibold text-sm text-navy-900">Services & Settings</p>
+              <p className="text-xs text-slate-500 mt-1">Manage cleaning services, logo, phone, WhatsApp & SEO</p>
             </Link>
           </div>
         </div>
@@ -589,11 +776,17 @@ export function Dashboard() {
           <h2 className="text-lg font-bold text-navy-900">SEO Issues {a && `(${a.issueCount})`}</h2>
           {a && (
             <ul className="mt-3 max-h-52 space-y-1 overflow-auto text-sm">
-              {a.issues.slice(0, 12).map((i, n) => <li key={n}><code>{i.path}</code>: {i.issue}</li>)}
+              {a.issues.slice(0, 12).map((i, n) => (
+                <li key={n}>
+                  <code>{i.path}</code>: {i.issue}
+                </li>
+              ))}
               {!a.issues.length && <li className="text-emerald-700 font-medium">No issues found in {a.checkedPages} published pages.</li>}
             </ul>
           )}
-          <Link to="/admin/seo" className="mt-3 inline-block text-sm text-brand font-semibold">Full audit →</Link>
+          <Link to="/admin/seo" className="mt-3 inline-block text-sm text-brand font-semibold">
+            Full audit →
+          </Link>
         </div>
       </div>
 
@@ -601,14 +794,22 @@ export function Dashboard() {
         <div className="card">
           <h2 className="text-lg font-bold text-navy-900">Enquiries by service</h2>
           <ul className="mt-3 text-sm space-y-1">
-            {d.byService.map((b) => <li key={b._id}>{b._id}: {b.n}</li>)}
+            {d.byService.map((b) => (
+              <li key={b._id}>
+                {b._id}: {b.n}
+              </li>
+            ))}
             {!d.byService.length && <li className="text-slate-500">No data yet.</li>}
           </ul>
         </div>
         <div className="card">
           <h2 className="text-lg font-bold text-navy-900">Recent admin activity</h2>
           <ul className="mt-3 text-sm space-y-1 max-h-52 overflow-auto">
-            {d.recent.map((r) => <li key={r._id}>{r.user} · {r.action} · {r.entity}</li>)}
+            {d.recent.map((r) => (
+              <li key={r._id}>
+                {r.user} · {r.action} · {r.entity}
+              </li>
+            ))}
             {!d.recent.length && <li className="text-slate-500">None yet.</li>}
           </ul>
         </div>
@@ -619,18 +820,40 @@ export function Dashboard() {
 
 export function SeoAudit() {
   const [a, setA] = useState(null);
-  useEffect(() => { api.get('/admin/seo-audit').then((r) => setA(r.data)); }, []);
+  useEffect(() => {
+    api.get('/admin/seo-audit').then((r) => setA(r.data));
+  }, []);
   return (
     <div>
       <h1 className="text-2xl font-bold text-navy-900">SEO audit</h1>
-      <p className="mt-1 text-sm text-slate-500">Checks stored content: missing/duplicate/long metadata, missing alt text, noindex, broken internal references, weak linking, redirect chains.</p>
-      {!a ? <p className="mt-4">Running…</p> : (
+      <p className="mt-1 text-sm text-slate-500">
+        Checks stored content: missing/duplicate/long metadata, missing alt text, noindex, broken internal references, weak linking, redirect chains.
+      </p>
+      {!a ? (
+        <p className="mt-4">Running…</p>
+      ) : (
         <>
-          <p className="mt-4 font-semibold">{a.checkedPages} published pages checked · {a.issueCount} issues</p>
+          <p className="mt-4 font-semibold">
+            {a.checkedPages} published pages checked · {a.issueCount} issues
+          </p>
           <div className="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full text-left text-sm">
-              <thead><tr className="border-b bg-slate-50"><th className="p-2.5">Page</th><th className="p-2.5">Issue</th></tr></thead>
-              <tbody>{a.issues.map((i, n) => <tr key={n} className="border-b"><td className="p-2.5"><code>{i.path}</code></td><td className="p-2.5">{i.issue}</td></tr>)}</tbody>
+              <thead>
+                <tr className="border-b bg-slate-50">
+                  <th className="p-2.5">Page</th>
+                  <th className="p-2.5">Issue</th>
+                </tr>
+              </thead>
+              <tbody>
+                {a.issues.map((i, n) => (
+                  <tr key={n} className="border-b">
+                    <td className="p-2.5">
+                      <code>{i.path}</code>
+                    </td>
+                    <td className="p-2.5">{i.issue}</td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
           </div>
         </>
@@ -640,24 +863,102 @@ export function SeoAudit() {
 }
 
 // -------------------------------------------------------------
-// FORM FIELD & RESOURCE CRUD
+// CONTROLLED FORM FIELD & UNIFORM RESOURCE CRUD
 // -------------------------------------------------------------
+function ControlledLinesField({ value, onChange, rows = 4, placeholder }) {
+  const [text, setText] = useState(() => lines(value));
+  useEffect(() => {
+    setText(lines(value));
+  }, [JSON.stringify(value || [])]);
+  return (
+    <textarea
+      className="input mt-1"
+      rows={rows}
+      placeholder={placeholder}
+      value={text}
+      onChange={(e) => {
+        const next = e.target.value;
+        setText(next);
+        onChange(
+          next
+            .split('\n')
+            .map((x) => x.trim())
+            .filter(Boolean)
+        );
+      }}
+    />
+  );
+}
+
+function ControlledCsvField({ value, onChange }) {
+  const [text, setText] = useState(() => csv(value));
+  useEffect(() => {
+    setText(csv(value));
+  }, [JSON.stringify(value || [])]);
+  return (
+    <input
+      className="input mt-1"
+      value={text}
+      onChange={(e) => {
+        const next = e.target.value;
+        setText(next);
+        onChange(
+          next
+            .split(',')
+            .map((x) => cleanSlug(x))
+            .filter(Boolean)
+        );
+      }}
+    />
+  );
+}
+
+function ControlledFaqField({ value, onChange }) {
+  const [text, setText] = useState(() => faqText(value));
+  useEffect(() => {
+    setText(faqText(value));
+  }, [JSON.stringify(value || [])]);
+  return (
+    <textarea
+      className="input mt-1"
+      rows={5}
+      placeholder="Question text || Answer text"
+      value={text}
+      onChange={(e) => {
+        const next = e.target.value;
+        setText(next);
+        onChange(parseFaq(next));
+      }}
+    />
+  );
+}
+
 function Field({ def, value, onChange }) {
   const [key, label, type = 'text', opts] = def;
   const base = 'input mt-1';
-  let el;
-  if (type === 'area') el = <textarea className={base} rows={5} value={value || ''} onChange={(e) => onChange(e.target.value)} />;
-  else if (type === 'select') el = <select className={base} value={value || opts[0]} onChange={(e) => onChange(e.target.value)}>{opts.map((o) => <option key={o}>{o}</option>)}</select>;
-  else if (type === 'check') return <label className="flex items-center gap-2 text-sm font-medium pt-1"><input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} /> {label}</label>;
-  else if (type === 'number') el = <input className={base} type="number" value={value ?? 0} onChange={(e) => onChange(Number(e.target.value))} />;
-  else if (type === 'date') el = <input className={base} type="date" value={dateIn(value)} onChange={(e) => onChange(e.target.value || null)} />;
-  else if (type === 'lines') el = <textarea className={base} rows={4} defaultValue={lines(value)} onBlur={(e) => onChange(e.target.value.split('\n').map((x) => x.trim()).filter(Boolean))} />;
-  else if (type === 'csv') el = <input className={base} defaultValue={csv(value)} onBlur={(e) => onChange(e.target.value.split(',').map((x) => x.trim()).filter(Boolean))} />;
-  else if (type === 'faq') el = <textarea className={base} rows={5} defaultValue={faqText(value)} onBlur={(e) => onChange(parseFaq(e.target.value))} />;
-  else if (type === 'image') {
-    return <ImagePickerField label={label} value={value} onChange={onChange} section={opts || 'general'} />;
-  } else el = <input className={base} value={value || ''} onChange={(e) => onChange(e.target.value)} />;
-  return <label className="block text-sm font-medium text-navy-900">{label}{el}</label>;
+  if (type === 'area') return <label className="block text-sm font-medium text-navy-900">{label}<textarea className={base} rows={5} value={value || ''} onChange={(e) => onChange(e.target.value)} /></label>;
+  if (type === 'select') return <label className="block text-sm font-medium text-navy-900">{label}<select className={base} value={value || opts[0]} onChange={(e) => onChange(e.target.value)}>{opts.map((o) => <option key={o}>{o}</option>)}</select></label>;
+  if (type === 'check') return <label className="flex items-center gap-2 text-sm font-medium pt-1"><input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} /> {label}</label>;
+  if (type === 'number') return <label className="block text-sm font-medium text-navy-900">{label}<input className={base} type="number" min={0} value={value ?? 0} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))} /></label>;
+  if (type === 'date') return <label className="block text-sm font-medium text-navy-900">{label}<input className={base} type="date" value={dateIn(value)} onChange={(e) => onChange(e.target.value || null)} /></label>;
+  if (type === 'lines') return <label className="block text-sm font-medium text-navy-900">{label}<ControlledLinesField value={value} onChange={onChange} /></label>;
+  if (type === 'csv') return <label className="block text-sm font-medium text-navy-900">{label}<ControlledCsvField value={value} onChange={onChange} /></label>;
+  if (type === 'faq') return <label className="block text-sm font-medium text-navy-900">{label}<ControlledFaqField value={value} onChange={onChange} /></label>;
+  if (type === 'image') return <ImagePickerField label={label} value={value} onChange={onChange} section={opts || 'other'} />;
+  return <label className="block text-sm font-medium text-navy-900">{label}<input className={base} value={value || ''} onChange={(e) => onChange(e.target.value)} /></label>;
+}
+
+function cleanResourcePayload(name, edit) {
+  const { _id, ...body } = edit;
+  for (const k of ['name', 'title', 'summary', 'excerpt', 'priceNote', 'heroImage', 'heroImageAlt', 'image', 'alt', 'caption']) {
+    if (typeof body[k] === 'string') body[k] = body[k].trim();
+  }
+  if (body.slug) body.slug = cleanSlug(body.slug);
+  if (body.sortOrder !== undefined) body.sortOrder = Math.max(0, Number(body.sortOrder) || 0);
+  if (name === 'gallery' && body.image && !body.alt) {
+    body.alt = body.caption || 'Cleaning project photograph';
+  }
+  return { _id, body };
 }
 
 export function Resource({ name }) {
@@ -669,14 +970,29 @@ export function Resource({ name }) {
   const isContent = CONTENT_RESOURCES.includes(name);
 
   const load = useCallback(() => api.get(`/admin/${name}`).then((r) => setRows(r.data)), [name]);
-  useEffect(() => { setEdit(null); setMsg(null); load(); }, [load]);
+  useEffect(() => {
+    setEdit(null);
+    setMsg(null);
+    load();
+  }, [load]);
 
   async function save(e) {
     e.preventDefault();
     setMsg(null);
+    const { _id, body } = cleanResourcePayload(name, edit);
+    for (const reqField of cfg.required || []) {
+      if (!String(body[reqField] || '').trim()) {
+        setMsg({ type: 'err', text: `Please complete the required "${reqField}" field before saving.` });
+        return;
+      }
+    }
+    if (name === 'testimonials' && body.status === 'published' && !body.consentGiven) {
+      setMsg({ type: 'err', text: 'Customer consent checkbox must be checked before publishing a testimonial.' });
+      return;
+    }
+
     setSaving(true);
     try {
-      const { _id, ...body } = edit;
       if (_id) await api.put(`/admin/${name}/${_id}`, body);
       else await api.post(`/admin/${name}`, body);
       setEdit(null);
@@ -705,7 +1021,7 @@ export function Resource({ name }) {
   async function del(r, permanent = false) {
     const promptText = permanent
       ? 'Permanently delete this item from the database? This cannot be undone.'
-      : 'Archive this item? (It will be hidden from public visitors until republished.)';
+      : 'Archive this item? (It is hidden from public visitors until republished.)';
     if (!confirm(promptText)) return;
     try {
       await api.delete(`/admin/${name}/${r._id}${permanent ? '?permanent=true' : ''}`);
@@ -721,16 +1037,15 @@ export function Resource({ name }) {
     return (
       <form onSubmit={save} className="max-w-3xl space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-bold text-navy-900">{edit._id ? 'Edit' : 'New'} — {cfg.title}</h1>
-          <button type="button" className="btn btn-ghost text-xs" onClick={() => setEdit(null)}>Cancel</button>
+          <h1 className="text-2xl font-bold text-navy-900">
+            {edit._id ? 'Edit' : 'New'} — {cfg.title}
+          </h1>
+          <button type="button" className="btn btn-ghost text-xs" onClick={() => setEdit(null)}>
+            Cancel
+          </button>
         </div>
         {cfg.fields.map((d) => (
-          <Field
-            key={d[0] + (edit._id || 'new')}
-            def={d}
-            value={edit[d[0]]}
-            onChange={(v) => setEdit((x) => ({ ...x, [d[0]]: v }))}
-          />
+          <Field key={d[0] + (edit._id || 'new')} def={d} value={edit[d[0]]} onChange={(v) => setEdit((x) => ({ ...x, [d[0]]: v }))} />
         ))}
         {msg && (
           <p role="alert" className={`rounded-xl p-3 text-sm font-medium ${msg.type === 'err' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>
@@ -738,8 +1053,12 @@ export function Resource({ name }) {
           </p>
         )}
         <div className="flex gap-3 pt-2">
-          <button disabled={saving} className="btn btn-primary">{saving ? 'Saving…' : 'Save & Sync'}</button>
-          <button type="button" className="btn btn-ghost" onClick={() => setEdit(null)}>Cancel</button>
+          <button disabled={saving} className="btn btn-primary">
+            {saving ? 'Saving…' : 'Save & Sync'}
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => setEdit(null)}>
+            Cancel
+          </button>
         </div>
       </form>
     );
@@ -758,9 +1077,12 @@ export function Resource({ name }) {
       </div>
 
       {msg && (
-        <div role="status" className={`mt-3 rounded-xl px-4 py-2.5 text-sm font-medium flex items-center gap-2 ${
-          msg.type === 'err' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-        }`}>
+        <div
+          role="status"
+          className={`mt-3 rounded-xl px-4 py-2.5 text-sm font-medium flex items-center gap-2 ${
+            msg.type === 'err' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+          }`}
+        >
           {msg.type === 'err' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
           {msg.text}
         </div>
@@ -771,7 +1093,11 @@ export function Resource({ name }) {
           <thead>
             <tr className="border-b bg-slate-50 text-slate-600">
               {isContent && <th className="p-3 w-16">Img</th>}
-              {cfg.cols.map((c) => <th key={c} className="p-3 capitalize font-semibold">{c}</th>)}
+              {cfg.cols.map((c) => (
+                <th key={c} className="p-3 capitalize font-semibold">
+                  {c}
+                </th>
+              ))}
               <th className="p-3 text-right font-semibold">Actions</th>
             </tr>
           </thead>
@@ -786,7 +1112,9 @@ export function Resource({ name }) {
                         <img
                           src={resolveImageUrl(thumb)}
                           alt=""
-                          onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
+                          onError={(e) => {
+                            e.currentTarget.src = FALLBACK_IMAGE;
+                          }}
                           className="h-10 w-14 rounded object-cover border border-slate-200"
                         />
                       ) : (
@@ -797,43 +1125,59 @@ export function Resource({ name }) {
                   {cfg.cols.map((c) => (
                     <td key={c} className="p-3">
                       {c === 'status' ? (
-                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                          r.status === 'published'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : r.status === 'draft'
-                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                              : 'bg-slate-100 text-slate-600'
-                        }`}>
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                            r.status === 'published'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : r.status === 'draft'
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
                           {r.status}
                         </span>
-                      ) : typeof r[c] === 'boolean' ? (r[c] ? 'yes' : 'no') : (c.toLowerCase().includes('date') && r[c] ? dateIn(r[c]) : String(r[c] ?? ''))}
+                      ) : typeof r[c] === 'boolean' ? (
+                        r[c] ? 'Yes' : 'No'
+                      ) : c.toLowerCase().includes('date') && r[c] ? (
+                        dateIn(r[c])
+                      ) : (
+                        String(r[c] ?? '—')
+                      )}
                     </td>
                   ))}
                   <td className="whitespace-nowrap p-3 text-right space-x-3">
                     {isContent && (
-                      <button
-                        type="button"
-                        onClick={() => togglePublish(r)}
-                        className="text-xs font-semibold text-slate-600 hover:text-brand underline"
-                      >
+                      <button type="button" onClick={() => togglePublish(r)} className="text-xs font-semibold text-slate-600 hover:text-brand underline">
                         {r.status === 'published' ? 'Unpublish' : 'Publish'}
                       </button>
                     )}
-                    <button type="button" className="text-brand font-semibold hover:underline" onClick={() => setEdit(r)}>Edit</button>
+                    <button type="button" className="text-brand font-semibold hover:underline" onClick={() => setEdit(r)}>
+                      Edit
+                    </button>
                     {isContent ? (
                       <>
-                        <button type="button" className="text-amber-600 hover:underline" onClick={() => del(r, false)}>Archive</button>
-                        <button type="button" className="text-red-600 hover:underline" onClick={() => del(r, true)}>Delete</button>
+                        <button type="button" className="text-amber-600 hover:underline" onClick={() => del(r, false)}>
+                          Archive
+                        </button>
+                        <button type="button" className="text-red-600 hover:underline" onClick={() => del(r, true)}>
+                          Delete
+                        </button>
                       </>
                     ) : (
-                      <button type="button" className="text-red-600 hover:underline" onClick={() => del(r, true)}>Delete</button>
+                      <button type="button" className="text-red-600 hover:underline" onClick={() => del(r, true)}>
+                        Delete
+                      </button>
                     )}
                   </td>
                 </tr>
               );
             })}
             {!rows.length && (
-              <tr><td className="p-6 text-slate-500 text-center" colSpan={cfg.cols.length + (isContent ? 2 : 1)}>Nothing here yet.</td></tr>
+              <tr>
+                <td className="p-6 text-slate-500 text-center" colSpan={cfg.cols.length + (isContent ? 2 : 1)}>
+                  Nothing here yet.
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
@@ -853,19 +1197,40 @@ export function Enquiries() {
   const [note, setNote] = useState('');
 
   const load = useCallback(() => api.get('/admin/enquiries', { params: { q, status } }).then((r) => setRows(r.data)), [q, status]);
-  useEffect(() => { load(); }, [load]);
-  const upd = async (id, body) => { const r = await api.patch(`/admin/enquiries/${id}`, body); setRows((x) => x.map((y) => (y._id === id ? r.data : y))); setNote(''); };
+  useEffect(() => {
+    load();
+  }, [load]);
+  const upd = async (id, body) => {
+    const r = await api.patch(`/admin/enquiries/${id}`, body);
+    setRows((x) => x.map((y) => (y._id === id ? r.data : y)));
+    setNote('');
+  };
   async function exportCsv() {
-    try { const r = await api.get('/admin/enquiries-export.csv', { responseType: 'blob' }); const a = document.createElement('a'); a.href = URL.createObjectURL(r.data); a.download = 'enquiries.csv'; a.click(); } catch { alert('Export requires admin role'); }
+    try {
+      const r = await api.get('/admin/enquiries-export.csv', { responseType: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(r.data);
+      a.download = 'enquiries.csv';
+      a.click();
+    } catch {
+      alert('Export requires admin role');
+    }
   }
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold text-navy-900">Enquiries & bookings</h1><button className="btn btn-ghost" onClick={exportCsv}>Export CSV (admin)</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-navy-900">Enquiries & bookings</h1>
+        <button className="btn btn-ghost" onClick={exportCsv}>
+          Export CSV (admin)
+        </button>
+      </div>
       <div className="mt-4 flex flex-wrap gap-3">
         <input className="input max-w-xs" placeholder="Search name, phone, email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
         <select className="input max-w-[180px]" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status filter">
           <option value="">All statuses</option>
-          {['new', 'contacted', 'quoted', 'won', 'lost', 'spam'].map((s) => <option key={s}>{s}</option>)}
+          {['new', 'contacted', 'quoted', 'won', 'lost', 'spam'].map((s) => (
+            <option key={s}>{s}</option>
+          ))}
         </select>
       </div>
       <div className="mt-4 space-y-3">
@@ -873,19 +1238,38 @@ export function Enquiries() {
           <div key={r._id} className="card !p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <button className="text-left" onClick={() => setOpen(open === r._id ? null : r._id)}>
-                <p className="font-semibold text-navy-900">{r.name} <span className="text-xs font-normal text-slate-500">· {r.type} · {new Date(r.createdAt).toLocaleString('en-IN')}</span></p>
-                <p className="text-sm">{r.phone}{r.email && ` · ${r.email}`}{r.serviceSlug && ` · ${r.serviceSlug}`}</p>
+                <p className="font-semibold text-navy-900">
+                  {r.name} <span className="text-xs font-normal text-slate-500">· {r.type} · {new Date(r.createdAt).toLocaleString('en-IN')}</span>
+                </p>
+                <p className="text-sm">
+                  {r.phone}
+                  {r.email && ` · ${r.email}`}
+                  {r.serviceSlug && ` · ${r.serviceSlug}`}
+                </p>
               </button>
               <select className="input !w-auto !py-1" value={r.status} onChange={(e) => upd(r._id, { status: e.target.value })} aria-label="Update status">
-                {['new', 'contacted', 'quoted', 'won', 'lost', 'spam'].map((s) => <option key={s}>{s}</option>)}
+                {['new', 'contacted', 'quoted', 'won', 'lost', 'spam'].map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
               </select>
             </div>
             {open === r._id && (
               <div className="mt-3 border-t pt-3 text-sm">
                 <p className="whitespace-pre-wrap">{r.message || 'No message.'}</p>
                 {r.preferredDate && <p className="mt-1">Preferred date: {r.preferredDate}</p>}
-                <ul className="mt-3 space-y-1">{r.notes?.map((n, i) => <li key={i} className="rounded bg-slate-50 p-2">{n.text} <span className="text-xs text-slate-500">— {n.by}</span></li>)}</ul>
-                <div className="mt-2 flex gap-2"><input className="input" placeholder="Internal note" value={note} onChange={(e) => setNote(e.target.value)} /><button className="btn btn-primary" onClick={() => note && upd(r._id, { note })}>Add</button></div>
+                <ul className="mt-3 space-y-1">
+                  {r.notes?.map((n, i) => (
+                    <li key={i} className="rounded bg-slate-50 p-2">
+                      {n.text} <span className="text-xs text-slate-500">— {n.by}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-2 flex gap-2">
+                  <input className="input" placeholder="Internal note" value={note} onChange={(e) => setNote(e.target.value)} />
+                  <button className="btn btn-primary" onClick={() => note && upd(r._id, { note })}>
+                    Add
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -897,7 +1281,7 @@ export function Enquiries() {
 }
 
 // -------------------------------------------------------------
-// HOMEPAGE & ABOUT SECTIONS CMS
+// HOMEPAGE & ABOUT SECTIONS CMS (100% SYNCED SCHEMA KEYS)
 // -------------------------------------------------------------
 export function SectionsEditor() {
   const [settings, setSettings] = useState(null);
@@ -911,7 +1295,7 @@ export function SectionsEditor() {
       setSettings({
         ...data,
         homeContent: { ...defaultHomeContent, ...(data.homeContent || {}) },
-        aboutContent: { ...defaultAboutContent, ...(data.aboutContent || {}) }
+        aboutContent: { ...defaultAboutContent, ...(data.aboutContent || {}) },
       });
     });
   }, []);
@@ -921,8 +1305,10 @@ export function SectionsEditor() {
   const hc = settings.homeContent || defaultHomeContent;
   const ab = settings.aboutContent || defaultAboutContent;
   const setHomeField = (key, val) => setSettings((s) => ({ ...s, homeContent: { ...(s.homeContent || {}), [key]: val } }));
-  const setPromoField = (key, val) => setHomeField('promoBanner', { ...(hc.promoBanner || {}), [key]: val });
-  const setCommField = (key, val) => setHomeField('commercialSection', { ...(hc.commercialSection || {}), [key]: val });
+  const setPromoField = (key, val) => setHomeField('promoBanner', { ...(hc.promoBanner || defaultHomeContent.promoBanner), [key]: val });
+  const setHiwField = (key, val) => setHomeField('howItWorks', { ...(hc.howItWorks || defaultHomeContent.howItWorks), [key]: val });
+  const setCommField = (key, val) => setHomeField('commercialSection', { ...(hc.commercialSection || defaultHomeContent.commercialSection), [key]: val });
+  const setCtaField = (key, val) => setHomeField('ctaBanner', { ...(hc.ctaBanner || defaultHomeContent.ctaBanner), [key]: val });
   const setAboutField = (key, val) => setSettings((s) => ({ ...s, aboutContent: { ...(s.aboutContent || {}), [key]: val } }));
 
   async function save(e) {
@@ -932,11 +1318,11 @@ export function SectionsEditor() {
     try {
       const r = await api.put('/admin/settings', {
         homeContent: settings.homeContent,
-        aboutContent: settings.aboutContent
+        aboutContent: settings.aboutContent,
       });
-      setSettings(r.data);
+      setSettings((s) => ({ ...s, ...r.data }));
       emitContentUpdated();
-      setMsg({ type: 'ok', text: `Saved! Content version #${r.data.contentVersion || ''} is live across all devices.` });
+      setMsg({ type: 'ok', text: `Saved! Content version #${r.data.contentVersion || ''} synced live to all devices.` });
     } catch (er) {
       setMsg({ type: 'err', text: er.response?.data?.error || 'Could not save sections.' });
     } finally {
@@ -946,15 +1332,26 @@ export function SectionsEditor() {
 
   const tabs = [
     ['hero', 'Hero & Promo Banner'],
+    ['sections', 'Home Sections & Toggles'],
     ['transforms', 'Before & After Showcase'],
-    ['commercial', 'Commercial & Visibility'],
-    ['about', 'About Page & Equipment']
+    ['toolkit', 'Toolkit, Checklist & Vetting'],
+    ['commercial', 'Commercial & CTA Banner'],
+    ['about', 'About Us Page'],
   ];
 
-  const stats = Array.isArray(hc.stats) && hc.stats.length ? hc.stats : defaultHomeContent.stats;
+  const stats = Array.isArray(hc.trustStats) && hc.trustStats.length ? hc.trustStats : defaultHomeContent.trustStats;
   const highlights = Array.isArray(hc.heroHighlights) && hc.heroHighlights.length ? hc.heroHighlights : defaultHomeContent.heroHighlights;
   const transforms = Array.isArray(hc.transformations) && hc.transformations.length ? hc.transformations : defaultHomeContent.transformations;
+  const hiw = hc.howItWorks || defaultHomeContent.howItWorks;
+  const hiwSteps = Array.isArray(hiw.steps) && hiw.steps.length ? hiw.steps : defaultHomeContent.howItWorks.steps;
+  const toolkitItems = Array.isArray(hc.toolkitItems) && hc.toolkitItems.length ? hc.toolkitItems : defaultHomeContent.toolkitItems;
+  const checklistRooms = hc.checklistRooms || defaultHomeContent.checklistRooms;
+  const vettingSteps = Array.isArray(hc.vettingSteps) && hc.vettingSteps.length ? hc.vettingSteps : defaultHomeContent.vettingSteps;
+  const comm = hc.commercialSection || defaultHomeContent.commercialSection;
+  const commFeatures = Array.isArray(comm.features) && comm.features.length ? comm.features : defaultHomeContent.commercialSection.features;
+  const cta = hc.ctaBanner || defaultHomeContent.ctaBanner;
   const storyParagraphs = Array.isArray(ab.storyParagraphs) && ab.storyParagraphs.length ? ab.storyParagraphs : defaultAboutContent.storyParagraphs;
+  const coreValues = Array.isArray(ab.coreValues) && ab.coreValues.length ? ab.coreValues : defaultAboutContent.coreValues;
   const equipmentItems = Array.isArray(ab.equipmentItems) && ab.equipmentItems.length ? ab.equipmentItems : defaultAboutContent.equipmentItems;
 
   return (
@@ -962,9 +1359,11 @@ export function SectionsEditor() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Homepage & About CMS</h1>
-          <p className="text-xs text-slate-500 mt-0.5">Customize hero images, headings, banners, and About page photography centrally.</p>
+          <p className="text-xs text-slate-500 mt-0.5">Every homepage section and About page block is editable centrally across devices.</p>
         </div>
-        <button disabled={saving} className="btn btn-primary">{saving ? 'Saving…' : 'Save & Publish Changes'}</button>
+        <button disabled={saving} className="btn btn-primary">
+          {saving ? 'Saving…' : 'Save & Publish Changes'}
+        </button>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
@@ -973,7 +1372,7 @@ export function SectionsEditor() {
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
               tab === id ? 'bg-brand text-white shadow' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
             }`}
           >
@@ -983,9 +1382,12 @@ export function SectionsEditor() {
       </div>
 
       {msg && (
-        <div role="status" className={`rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-2 ${
-          msg.type === 'err' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-        }`}>
+        <div
+          role="status"
+          className={`rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-2 ${
+            msg.type === 'err' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+          }`}
+        >
           {msg.type === 'err' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
           {msg.text}
         </div>
@@ -996,8 +1398,8 @@ export function SectionsEditor() {
           <div className="card space-y-4">
             <h2 className="text-lg font-bold text-navy-900">Homepage Hero Section</h2>
             <label className="block text-sm font-medium">Top Badge<input className="input mt-1" value={hc.heroBadge || ''} onChange={(e) => setHomeField('heroBadge', e.target.value)} /></label>
-            <label className="block text-sm font-medium">Hero Heading (H1)<input className="input mt-1" value={hc.heroHeading || ''} onChange={(e) => setHomeField('heroHeading', e.target.value)} /></label>
-            <label className="block text-sm font-medium">Hero Description<textarea className="input mt-1" rows={3} value={hc.heroSubheading || ''} onChange={(e) => setHomeField('heroSubheading', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Hero Heading (H1)<input className="input mt-1" value={hc.heroTitle || ''} onChange={(e) => setHomeField('heroTitle', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Hero Description<textarea className="input mt-1" rows={3} value={hc.heroSubtitle || ''} onChange={(e) => setHomeField('heroSubtitle', e.target.value)} /></label>
             <ImagePickerField label="Hero Background Image" value={hc.heroImage || ''} onChange={(v) => setHomeField('heroImage', v)} section="hero" />
             <label className="block text-sm font-medium">Hero Image Alt Text<input className="input mt-1" value={hc.heroImageAlt || ''} onChange={(e) => setHomeField('heroImageAlt', e.target.value)} /></label>
 
@@ -1024,17 +1426,21 @@ export function SectionsEditor() {
             <div className="grid sm:grid-cols-2 gap-4">
               {stats.map((item, idx) => (
                 <div key={idx} className="rounded-xl border border-slate-200 p-3 space-y-2 bg-slate-50">
-                  <label className="block text-xs font-semibold">Value #{idx + 1}
-                    <input className="input mt-1 !py-1.5" value={item.value || ''} onChange={(e) => {
-                      const next = stats.map((x, i) => (i === idx ? { ...x, value: e.target.value } : x));
-                      setHomeField('stats', next);
-                    }} />
+                  <label className="block text-xs font-semibold">
+                    Value #{idx + 1}
+                    <input
+                      className="input mt-1 !py-1.5"
+                      value={item.value || ''}
+                      onChange={(e) => setHomeField('trustStats', stats.map((x, i) => (i === idx ? { ...x, value: e.target.value } : x)))}
+                    />
                   </label>
-                  <label className="block text-xs font-semibold">Label #{idx + 1}
-                    <input className="input mt-1 !py-1.5" value={item.label || ''} onChange={(e) => {
-                      const next = stats.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x));
-                      setHomeField('stats', next);
-                    }} />
+                  <label className="block text-xs font-semibold">
+                    Label #{idx + 1}
+                    <input
+                      className="input mt-1 !py-1.5"
+                      value={item.label || ''}
+                      onChange={(e) => setHomeField('trustStats', stats.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))}
+                    />
                   </label>
                 </div>
               ))}
@@ -1058,8 +1464,72 @@ export function SectionsEditor() {
               <label className="block text-sm font-medium">Button Text<input className="input mt-1" value={hc.promoBanner?.ctaText || ''} onChange={(e) => setPromoField('ctaText', e.target.value)} /></label>
               <label className="block text-sm font-medium">Button Link<input className="input mt-1" value={hc.promoBanner?.ctaLink || ''} onChange={(e) => setPromoField('ctaLink', e.target.value)} /></label>
             </div>
-            <ImagePickerField label="Promo Banner Image" value={hc.promoBanner?.image || ''} onChange={(v) => setPromoField('image', v)} section="hero" />
+            <ImagePickerField label="Promo Banner Image" value={hc.promoBanner?.image || ''} onChange={(v) => setPromoField('image', v)} section="banners" />
             <label className="block text-sm font-medium">Banner Image Alt Text<input className="input mt-1" value={hc.promoBanner?.imageAlt || ''} onChange={(e) => setPromoField('imageAlt', e.target.value)} /></label>
+          </div>
+        </div>
+      )}
+
+      {tab === 'sections' && (
+        <div className="space-y-6">
+          <div className="card space-y-3">
+            <h2 className="text-lg font-bold text-navy-900">Homepage Section Visibility</h2>
+            <p className="text-xs text-slate-500">Show or hide any section across all visitors immediately.</p>
+            <div className="grid sm:grid-cols-2 gap-3 pt-2">
+              {[
+                ['showHowItWorksOnHome', 'Show "How It Works" 3 Steps', true],
+                ['showServicesOnHome', 'Show Tailored Cleaning Services Grid', true],
+                ['showBeforeAfterOnHome', 'Show Before & After Showcase', true],
+                ['showToolkitOnHome', 'Show Cleaning Toolkit Section', true],
+                ['showChecklistOnHome', 'Show 50-Point Room Checklist Explorer', true],
+                ['showVettingOnHome', 'Show Cleaner Vetting & Security Process', true],
+                ['showCommercialOnHome', 'Show Commercial & Office Showcase', true],
+                ['showGalleryOnHome', 'Show Project Gallery Preview Grid', false],
+                ['showTestimonialsOnHome', 'Show Consented Testimonials on Home', false],
+                ['showBlogOnHome', 'Show Recent Cleaning Guides / Blog', true],
+                ['showAdminShowcaseOnHome', 'Show Admin Command Showcase Block', false],
+              ].map(([flag, label, defaultVal]) => {
+                const checked = hc[flag] === undefined ? defaultVal : !!hc[flag];
+                return (
+                  <label key={flag} className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium">
+                    <input type="checkbox" checked={checked} onChange={(e) => setHomeField(flag, e.target.checked)} />
+                    <span>{label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="card space-y-4">
+            <h2 className="text-lg font-bold text-navy-900">How It Works (3 Steps)</h2>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <label className="block text-sm font-medium">Badge<input className="input mt-1" value={hiw.badge || ''} onChange={(e) => setHiwField('badge', e.target.value)} /></label>
+              <label className="block text-sm font-medium">Heading<input className="input mt-1" value={hiw.heading || ''} onChange={(e) => setHiwField('heading', e.target.value)} /></label>
+            </div>
+            <label className="block text-sm font-medium">Subheading<input className="input mt-1" value={hiw.subheading || ''} onChange={(e) => setHiwField('subheading', e.target.value)} /></label>
+            {hiwSteps.map((step, idx) => (
+              <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <p className="text-xs font-bold text-brand">Step {step.num || `0${idx + 1}`}</p>
+                <input
+                  className="input !py-1.5 text-sm font-semibold"
+                  value={step.title || ''}
+                  onChange={(e) => setHiwField('steps', hiwSteps.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)))}
+                />
+                <textarea
+                  className="input !py-1.5 text-xs"
+                  rows={2}
+                  value={step.desc || ''}
+                  onChange={(e) => setHiwField('steps', hiwSteps.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)))}
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="card space-y-4">
+            <h2 className="text-lg font-bold text-navy-900">Homepage Services Section Header</h2>
+            <label className="block text-sm font-medium">Badge<input className="input mt-1" value={hc.servicesBadge || ''} onChange={(e) => setHomeField('servicesBadge', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Heading<input className="input mt-1" value={hc.servicesHeading || ''} onChange={(e) => setHomeField('servicesHeading', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Subheading<textarea className="input mt-1" rows={2} value={hc.servicesSubheading || ''} onChange={(e) => setHomeField('servicesSubheading', e.target.value)} /></label>
           </div>
         </div>
       )}
@@ -1075,82 +1545,202 @@ export function SectionsEditor() {
 
           {transforms.map((t, idx) => (
             <div key={t.id || idx} className="card space-y-4">
-              <h3 className="text-base font-bold text-navy-900">Case #{idx + 1}: {t.label}</h3>
+              <h3 className="text-base font-bold text-navy-900">Case #{idx + 1}: {t.title}</h3>
               <div className="grid sm:grid-cols-2 gap-4">
-                <label className="block text-sm font-medium">Tab Label<input className="input mt-1" value={t.label || ''} onChange={(e) => {
-                  const next = transforms.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x));
-                  setHomeField('transformations', next);
-                }} /></label>
-                <label className="block text-sm font-medium">Subtitle<input className="input mt-1" value={t.subtitle || ''} onChange={(e) => {
-                  const next = transforms.map((x, i) => (i === idx ? { ...x, subtitle: e.target.value } : x));
-                  setHomeField('transformations', next);
-                }} /></label>
+                <label className="block text-sm font-medium">
+                  Tab Title
+                  <input
+                    className="input mt-1"
+                    value={t.title || ''}
+                    onChange={(e) => setHomeField('transformations', transforms.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)))}
+                  />
+                </label>
+                <label className="block text-sm font-medium">
+                  Room Label
+                  <input
+                    className="input mt-1"
+                    value={t.room || ''}
+                    onChange={(e) => setHomeField('transformations', transforms.map((x, i) => (i === idx ? { ...x, room: e.target.value } : x)))}
+                  />
+                </label>
               </div>
-              <ImagePickerField label="Showcase Image" value={t.image || ''} onChange={(v) => {
-                const next = transforms.map((x, i) => (i === idx ? { ...x, image: v } : x));
-                setHomeField('transformations', next);
-              }} section="transformations" />
-              <label className="block text-sm font-medium">Image Alt Text<input className="input mt-1" value={t.imageAlt || ''} onChange={(e) => {
-                const next = transforms.map((x, i) => (i === idx ? { ...x, imageAlt: e.target.value } : x));
-                setHomeField('transformations', next);
-              }} /></label>
+              <label className="block text-sm font-medium">
+                Description
+                <textarea
+                  className="input mt-1"
+                  rows={2}
+                  value={t.desc || ''}
+                  onChange={(e) => setHomeField('transformations', transforms.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)))}
+                />
+              </label>
+              <ImagePickerField
+                label="Showcase Image"
+                value={t.image || ''}
+                onChange={(v) => setHomeField('transformations', transforms.map((x, i) => (i === idx ? { ...x, image: v } : x)))}
+                section="transformations"
+              />
+              <label className="block text-sm font-medium">
+                Image Alt Text
+                <input
+                  className="input mt-1"
+                  value={t.imageAlt || ''}
+                  onChange={(e) => setHomeField('transformations', transforms.map((x, i) => (i === idx ? { ...x, imageAlt: e.target.value } : x)))}
+                />
+              </label>
               <div className="grid sm:grid-cols-2 gap-4">
-                <label className="block text-sm font-medium">Before Condition<textarea className="input mt-1" rows={2} value={t.beforeText || ''} onChange={(e) => {
-                  const next = transforms.map((x, i) => (i === idx ? { ...x, beforeText: e.target.value } : x));
-                  setHomeField('transformations', next);
-                }} /></label>
-                <label className="block text-sm font-medium">After Result<textarea className="input mt-1" rows={2} value={t.afterText || ''} onChange={(e) => {
-                  const next = transforms.map((x, i) => (i === idx ? { ...x, afterText: e.target.value } : x));
-                  setHomeField('transformations', next);
-                }} /></label>
+                <label className="block text-sm font-medium">
+                  Before Tag
+                  <input
+                    className="input mt-1"
+                    value={t.beforeTag || ''}
+                    onChange={(e) => setHomeField('transformations', transforms.map((x, i) => (i === idx ? { ...x, beforeTag: e.target.value } : x)))}
+                  />
+                </label>
+                <label className="block text-sm font-medium">
+                  After Tag
+                  <input
+                    className="input mt-1"
+                    value={t.afterTag || ''}
+                    onChange={(e) => setHomeField('transformations', transforms.map((x, i) => (i === idx ? { ...x, afterTag: e.target.value } : x)))}
+                  />
+                </label>
+                <label className="block text-sm font-medium">
+                  Duration
+                  <input
+                    className="input mt-1"
+                    value={t.time || ''}
+                    onChange={(e) => setHomeField('transformations', transforms.map((x, i) => (i === idx ? { ...x, time: e.target.value } : x)))}
+                  />
+                </label>
+                <label className="block text-sm font-medium">
+                  Technique
+                  <input
+                    className="input mt-1"
+                    value={t.method || ''}
+                    onChange={(e) => setHomeField('transformations', transforms.map((x, i) => (i === idx ? { ...x, method: e.target.value } : x)))}
+                  />
+                </label>
               </div>
-              <label className="block text-sm font-medium">Highlight Stat Badge<input className="input mt-1" value={t.stat || ''} onChange={(e) => {
-                const next = transforms.map((x, i) => (i === idx ? { ...x, stat: e.target.value } : x));
-                setHomeField('transformations', next);
-              }} /></label>
+              <label className="block text-sm font-medium">
+                Result Summary
+                <input
+                  className="input mt-1"
+                  value={t.result || ''}
+                  onChange={(e) => setHomeField('transformations', transforms.map((x, i) => (i === idx ? { ...x, result: e.target.value } : x)))}
+                />
+              </label>
             </div>
           ))}
+        </div>
+      )}
+
+      {tab === 'toolkit' && (
+        <div className="space-y-6">
+          <div className="card space-y-4">
+            <h2 className="text-lg font-bold text-navy-900">Cleaning Toolkit Section</h2>
+            <label className="block text-sm font-medium">Badge<input className="input mt-1" value={hc.toolkitBadge || ''} onChange={(e) => setHomeField('toolkitBadge', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Heading<input className="input mt-1" value={hc.toolkitHeading || ''} onChange={(e) => setHomeField('toolkitHeading', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Subheading<textarea className="input mt-1" rows={2} value={hc.toolkitSubheading || ''} onChange={(e) => setHomeField('toolkitSubheading', e.target.value)} /></label>
+            {toolkitItems.map((item, idx) => (
+              <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <input className="input !py-1.5 text-sm font-semibold" value={item.title || ''} onChange={(e) => setHomeField('toolkitItems', toolkitItems.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)))} />
+                <input className="input !py-1.5 text-xs" value={item.specs || ''} onChange={(e) => setHomeField('toolkitItems', toolkitItems.map((x, i) => (i === idx ? { ...x, specs: e.target.value } : x)))} />
+                <textarea className="input !py-1.5 text-xs" rows={2} value={item.desc || ''} onChange={(e) => setHomeField('toolkitItems', toolkitItems.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)))} />
+              </div>
+            ))}
+          </div>
+
+          <div className="card space-y-4">
+            <h2 className="text-lg font-bold text-navy-900">Room Checklist Explorer</h2>
+            <label className="block text-sm font-medium">Badge<input className="input mt-1" value={hc.checklistBadge || ''} onChange={(e) => setHomeField('checklistBadge', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Heading<input className="input mt-1" value={hc.checklistHeading || ''} onChange={(e) => setHomeField('checklistHeading', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Subheading<input className="input mt-1" value={hc.checklistSubheading || ''} onChange={(e) => setHomeField('checklistSubheading', e.target.value)} /></label>
+            {Object.entries(checklistRooms).map(([rKey, rVal]) => (
+              <div key={rKey} className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <label className="block text-xs font-bold uppercase text-brand">
+                  Tab Name ({rKey})
+                  <input
+                    className="input mt-1 !py-1.5 text-sm"
+                    value={rVal.name || ''}
+                    onChange={(e) =>
+                      setHomeField('checklistRooms', {
+                        ...checklistRooms,
+                        [rKey]: { ...rVal, name: e.target.value },
+                      })
+                    }
+                  />
+                </label>
+                <label className="block text-xs font-medium">
+                  Checklist Items (one per line)
+                  <ControlledLinesField
+                    rows={5}
+                    value={rVal.items}
+                    onChange={(arr) =>
+                      setHomeField('checklistRooms', {
+                        ...checklistRooms,
+                        [rKey]: { ...rVal, items: arr },
+                      })
+                    }
+                  />
+                </label>
+              </div>
+            ))}
+          </div>
+
+          <div className="card space-y-4">
+            <h2 className="text-lg font-bold text-navy-900">Cleaner Vetting & Security</h2>
+            <label className="block text-sm font-medium">Badge<input className="input mt-1" value={hc.vettingBadge || ''} onChange={(e) => setHomeField('vettingBadge', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Heading<input className="input mt-1" value={hc.vettingHeading || ''} onChange={(e) => setHomeField('vettingHeading', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Subheading<input className="input mt-1" value={hc.vettingSubheading || ''} onChange={(e) => setHomeField('vettingSubheading', e.target.value)} /></label>
+            {vettingSteps.map((step, idx) => (
+              <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <p className="text-xs font-bold text-brand">Step {step.step}</p>
+                <input className="input !py-1.5 text-sm font-semibold" value={step.title || ''} onChange={(e) => setHomeField('vettingSteps', vettingSteps.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)))} />
+                <textarea className="input !py-1.5 text-xs" rows={2} value={step.desc || ''} onChange={(e) => setHomeField('vettingSteps', vettingSteps.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)))} />
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
       {tab === 'commercial' && (
         <div className="space-y-6">
           <div className="card space-y-4">
-            <h2 className="text-lg font-bold text-navy-900">Homepage Section Visibility Controls</h2>
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={hc.showBeforeAfterOnHome !== false} onChange={(e) => setHomeField('showBeforeAfterOnHome', e.target.checked)} />
-              Display Before & After Transformations section on Homepage
-            </label>
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={!!hc.showGalleryOnHome} onChange={(e) => setHomeField('showGalleryOnHome', e.target.checked)} />
-              Display Project Gallery preview grid on Homepage (pulls from Gallery manager)
-            </label>
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={!!hc.showTestimonialsOnHome} onChange={(e) => setHomeField('showTestimonialsOnHome', e.target.checked)} />
-              Display Published Client Testimonials on Homepage (only published + consented)
-            </label>
-          </div>
-
-          <div className="card space-y-4">
             <h2 className="text-lg font-bold text-navy-900">Commercial & Office Showcase</h2>
-            <label className="block text-sm font-medium">Badge<input className="input mt-1" value={hc.commercialSection?.badge || ''} onChange={(e) => setCommField('badge', e.target.value)} /></label>
-            <label className="block text-sm font-medium">Heading<input className="input mt-1" value={hc.commercialSection?.heading || ''} onChange={(e) => setCommField('heading', e.target.value)} /></label>
-            <label className="block text-sm font-medium">Description<textarea className="input mt-1" rows={3} value={hc.commercialSection?.desc || ''} onChange={(e) => setCommField('desc', e.target.value)} /></label>
-            <ImagePickerField label="Commercial Facility Image" value={hc.commercialSection?.image || ''} onChange={(v) => setCommField('image', v)} section="services" />
-            <label className="block text-sm font-medium">Image Alt Text<input className="input mt-1" value={hc.commercialSection?.imageAlt || ''} onChange={(e) => setCommField('imageAlt', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Badge<input className="input mt-1" value={comm.badge || ''} onChange={(e) => setCommField('badge', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Heading<input className="input mt-1" value={comm.heading || ''} onChange={(e) => setCommField('heading', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Description<textarea className="input mt-1" rows={3} value={comm.desc || ''} onChange={(e) => setCommField('desc', e.target.value)} /></label>
+            <ImagePickerField label="Commercial Facility Image" value={comm.image || ''} onChange={(v) => setCommField('image', v)} section="services" />
+            <label className="block text-sm font-medium">Image Alt Text<input className="input mt-1" value={comm.imageAlt || ''} onChange={(e) => setCommField('imageAlt', e.target.value)} /></label>
             <div className="grid sm:grid-cols-2 gap-4">
-              <label className="block text-sm font-medium">Highlight Metric<input className="input mt-1" value={hc.commercialSection?.statNumber || ''} onChange={(e) => setCommField('statNumber', e.target.value)} /></label>
-              <label className="block text-sm font-medium">Metric Caption<input className="input mt-1" value={hc.commercialSection?.statLabel || ''} onChange={(e) => setCommField('statLabel', e.target.value)} /></label>
+              <label className="block text-sm font-medium">Highlight Metric<input className="input mt-1" value={comm.statNumber || ''} onChange={(e) => setCommField('statNumber', e.target.value)} /></label>
+              <label className="block text-sm font-medium">Metric Caption<input className="input mt-1" value={comm.statLabel || ''} onChange={(e) => setCommField('statLabel', e.target.value)} /></label>
+              <label className="block text-sm font-medium">Primary CTA Text<input className="input mt-1" value={comm.ctaPrimaryText || ''} onChange={(e) => setCommField('ctaPrimaryText', e.target.value)} /></label>
+              <label className="block text-sm font-medium">Primary CTA Link<input className="input mt-1" value={comm.ctaPrimaryLink || ''} onChange={(e) => setCommField('ctaPrimaryLink', e.target.value)} /></label>
+            </div>
+            <div className="space-y-2 pt-2">
+              <p className="text-sm font-semibold text-navy-900">Feature Cards</p>
+              {commFeatures.map((feat, idx) => (
+                <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 grid sm:grid-cols-2 gap-2">
+                  <input className="input !py-1.5 text-sm font-semibold" value={feat.title || ''} onChange={(e) => setCommField('features', commFeatures.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)))} />
+                  <input className="input !py-1.5 text-xs" value={feat.desc || ''} onChange={(e) => setCommField('features', commFeatures.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)))} />
+                </div>
+              ))}
             </div>
           </div>
 
           <div className="card space-y-4">
             <h2 className="text-lg font-bold text-navy-900">Bottom Homepage CTA Banner</h2>
-            <label className="block text-sm font-medium">CTA Heading<input className="input mt-1" value={hc.ctaBannerHeading || ''} onChange={(e) => setHomeField('ctaBannerHeading', e.target.value)} /></label>
-            <label className="block text-sm font-medium">CTA Subheading<textarea className="input mt-1" rows={2} value={hc.ctaBannerSub || ''} onChange={(e) => setHomeField('ctaBannerSub', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Badge<input className="input mt-1" value={cta.badge || ''} onChange={(e) => setCtaField('badge', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Heading<input className="input mt-1" value={cta.heading || ''} onChange={(e) => setCtaField('heading', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Subheading<textarea className="input mt-1" rows={2} value={cta.subheading || ''} onChange={(e) => setCtaField('subheading', e.target.value)} /></label>
+            <label className="block text-sm font-medium">
+              Bullet Points (one per line)
+              <ControlledLinesField rows={3} value={cta.bullets} onChange={(arr) => setCtaField('bullets', arr)} />
+            </label>
             <div className="grid sm:grid-cols-2 gap-4">
-              <label className="block text-sm font-medium">Primary Button Label<input className="input mt-1" value={hc.ctaBannerPrimaryText || ''} onChange={(e) => setHomeField('ctaBannerPrimaryText', e.target.value)} /></label>
-              <label className="block text-sm font-medium">Secondary Button Label<input className="input mt-1" value={hc.ctaBannerSecondaryText || ''} onChange={(e) => setHomeField('ctaBannerSecondaryText', e.target.value)} /></label>
+              <label className="block text-sm font-medium">Form Title<input className="input mt-1" value={cta.formTitle || ''} onChange={(e) => setCtaField('formTitle', e.target.value)} /></label>
+              <label className="block text-sm font-medium">Form Subtitle<input className="input mt-1" value={cta.formSubtitle || ''} onChange={(e) => setCtaField('formSubtitle', e.target.value)} /></label>
             </div>
           </div>
         </div>
@@ -1160,9 +1750,9 @@ export function SectionsEditor() {
         <div className="space-y-6">
           <div className="card space-y-4">
             <h2 className="text-lg font-bold text-navy-900">About Us Header & Story</h2>
-            <label className="block text-sm font-medium">Hero Badge<input className="input mt-1" value={ab.badge || ''} onChange={(e) => setAboutField('badge', e.target.value)} /></label>
-            <label className="block text-sm font-medium">About Heading<input className="input mt-1" value={ab.heading || ''} onChange={(e) => setAboutField('heading', e.target.value)} /></label>
-            <label className="block text-sm font-medium">About Subheading<textarea className="input mt-1" rows={2} value={ab.sub || ''} onChange={(e) => setAboutField('sub', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Hero Badge<input className="input mt-1" value={ab.heroBadge || ''} onChange={(e) => setAboutField('heroBadge', e.target.value)} /></label>
+            <label className="block text-sm font-medium">About Heading<input className="input mt-1" value={ab.heroTitle || ''} onChange={(e) => setAboutField('heroTitle', e.target.value)} /></label>
+            <label className="block text-sm font-medium">About Subheading<textarea className="input mt-1" rows={2} value={ab.heroSubtitle || ''} onChange={(e) => setAboutField('heroSubtitle', e.target.value)} /></label>
             <label className="block text-sm font-medium">Story Section Heading<input className="input mt-1" value={ab.storyHeading || ''} onChange={(e) => setAboutField('storyHeading', e.target.value)} /></label>
             <label className="block text-sm font-medium">
               Story Paragraphs (separate paragraphs by blank line)
@@ -1170,7 +1760,15 @@ export function SectionsEditor() {
                 className="input mt-1"
                 rows={6}
                 value={storyParagraphs.join('\n\n')}
-                onChange={(e) => setAboutField('storyParagraphs', e.target.value.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean))}
+                onChange={(e) =>
+                  setAboutField(
+                    'storyParagraphs',
+                    e.target.value
+                      .split(/\n{2,}/)
+                      .map((p) => p.trim())
+                      .filter(Boolean)
+                  )
+                }
               />
             </label>
             <ImagePickerField label="Team / Story Image" value={ab.teamImage || ''} onChange={(v) => setAboutField('teamImage', v)} section="about" />
@@ -1179,6 +1777,20 @@ export function SectionsEditor() {
               <label className="block text-sm font-medium">Guarantee Badge Value<input className="input mt-1" value={ab.guaranteeBadgeValue || ''} onChange={(e) => setAboutField('guaranteeBadgeValue', e.target.value)} /></label>
               <label className="block text-sm font-medium">Guarantee Badge Text<input className="input mt-1" value={ab.guaranteeBadgeText || ''} onChange={(e) => setAboutField('guaranteeBadgeText', e.target.value)} /></label>
             </div>
+          </div>
+
+          <div className="card space-y-4">
+            <h2 className="text-lg font-bold text-navy-900">Core Pillars</h2>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <label className="block text-sm font-medium">Badge<input className="input mt-1" value={ab.coreValuesBadge || ''} onChange={(e) => setAboutField('coreValuesBadge', e.target.value)} /></label>
+              <label className="block text-sm font-medium">Heading<input className="input mt-1" value={ab.coreValuesHeading || ''} onChange={(e) => setAboutField('coreValuesHeading', e.target.value)} /></label>
+            </div>
+            {coreValues.map((cv, idx) => (
+              <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <input className="input !py-1.5 text-sm font-semibold" value={cv.title || ''} onChange={(e) => setAboutField('coreValues', coreValues.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)))} />
+                <textarea className="input !py-1.5 text-xs" rows={2} value={cv.desc || ''} onChange={(e) => setAboutField('coreValues', coreValues.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)))} />
+              </div>
+            ))}
           </div>
 
           <div className="card space-y-4">
@@ -1192,14 +1804,8 @@ export function SectionsEditor() {
               <p className="text-sm font-semibold text-navy-900">Equipment Protocol Highlights</p>
               {equipmentItems.map((item, idx) => (
                 <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-                  <input className="input !py-1.5 text-sm font-semibold" value={item.title || ''} onChange={(e) => {
-                    const next = equipmentItems.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x));
-                    setAboutField('equipmentItems', next);
-                  }} />
-                  <textarea className="input !py-1.5 text-xs" rows={2} value={item.desc || ''} onChange={(e) => {
-                    const next = equipmentItems.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x));
-                    setAboutField('equipmentItems', next);
-                  }} />
+                  <input className="input !py-1.5 text-sm font-semibold" value={item.title || ''} onChange={(e) => setAboutField('equipmentItems', equipmentItems.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)))} />
+                  <textarea className="input !py-1.5 text-xs" rows={2} value={item.desc || ''} onChange={(e) => setAboutField('equipmentItems', equipmentItems.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)))} />
                 </div>
               ))}
             </div>
@@ -1208,20 +1814,249 @@ export function SectionsEditor() {
       )}
 
       <div className="flex items-center justify-end gap-3 pt-2">
-        <button disabled={saving} className="btn btn-primary">{saving ? 'Saving…' : 'Save & Publish Changes'}</button>
+        <button disabled={saving} className="btn btn-primary">
+          {saving ? 'Saving…' : 'Save & Publish Changes'}
+        </button>
       </div>
     </form>
   );
 }
 
 // -------------------------------------------------------------
-// MEDIA LIBRARY (UPLOAD, PREVIEW, USAGE TRACKING, CLOUDINARY/FALLBACK)
+// ALL PUBLIC PAGES CMS
+// -------------------------------------------------------------
+export function PagesEditor() {
+  const [pages, setPages] = useState(null);
+  const [selectedPage, setSelectedPage] = useState('whyChooseUsPage');
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState(null);
+
+  useEffect(() => {
+    api.get('/admin/settings').then((r) => {
+      const existing = r.data?.pagesContent || {};
+      const merged = { ...defaultPagesContent };
+      for (const k of Object.keys(defaultPagesContent)) {
+        merged[k] = { ...defaultPagesContent[k], ...(existing[k] || {}) };
+      }
+      setPages(merged);
+    });
+  }, []);
+
+  if (!pages) return <p>Loading all website pages…</p>;
+
+  const cur = pages[selectedPage] || {};
+  const setPageField = (key, val) => setPages((p) => ({ ...p, [selectedPage]: { ...(p[selectedPage] || {}), [key]: val } }));
+
+  async function save(e) {
+    e.preventDefault();
+    setSaving(true);
+    setMsg(null);
+    try {
+      const r = await api.put('/admin/settings', { pagesContent: pages });
+      emitContentUpdated();
+      setMsg({ type: 'ok', text: `Saved! Updated page content (v${r.data.contentVersion || ''}) is live across all devices.` });
+    } catch (er) {
+      setMsg({ type: 'err', text: er.response?.data?.error || 'Could not save page changes.' });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const pageTabs = [
+    ['whyChooseUsPage', 'Why Choose Us'],
+    ['pricingPage', 'Packages & Pricing'],
+    ['faqsPage', 'FAQs Page'],
+    ['servicesPage', 'Services Header'],
+    ['areasPage', 'Service Areas Header'],
+    ['galleryPage', 'Gallery Header'],
+    ['reviewsPage', 'Reviews Page'],
+    ['blogPage', 'Blog Header'],
+    ['contactPage', 'Contact Page'],
+    ['bookingPage', 'Book Cleaning Page'],
+    ['quotePage', 'Get a Quote Page'],
+    ['privacyPage', 'Privacy Policy'],
+    ['termsPage', 'Terms & Conditions'],
+  ];
+
+  return (
+    <form onSubmit={save} className="max-w-4xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-navy-900">All Website Pages CMS</h1>
+          <p className="text-xs text-slate-500 mt-0.5">Edit headlines, descriptions, FAQs, packages, contact text, and legal policies for every page.</p>
+        </div>
+        <button disabled={saving} className="btn btn-primary">
+          {saving ? 'Saving…' : 'Save & Publish Page'}
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        {pageTabs.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setSelectedPage(id)}
+            className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              selectedPage === id ? 'bg-brand text-white shadow' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {msg && (
+        <div
+          role="status"
+          className={`rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-2 ${
+            msg.type === 'err' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+          }`}
+        >
+          {msg.type === 'err' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
+          {msg.text}
+        </div>
+      )}
+
+      <div className="card space-y-4">
+        <h2 className="text-lg font-bold text-navy-900">Page Hero Banner</h2>
+        <label className="block text-sm font-medium">Badge<input className="input mt-1" value={cur.heroBadge || ''} onChange={(e) => setPageField('heroBadge', e.target.value)} /></label>
+        <label className="block text-sm font-medium">Page Title (H1)<input className="input mt-1" value={cur.heroTitle || ''} onChange={(e) => setPageField('heroTitle', e.target.value)} /></label>
+        <label className="block text-sm font-medium">Subtitle / Intro<textarea className="input mt-1" rows={2} value={cur.heroSubtitle || ''} onChange={(e) => setPageField('heroSubtitle', e.target.value)} /></label>
+      </div>
+
+      {selectedPage === 'whyChooseUsPage' && (
+        <div className="card space-y-4">
+          <h2 className="text-lg font-bold text-navy-900">Guarantee & Standard Sections</h2>
+          <label className="block text-sm font-medium">Guarantee Heading<input className="input mt-1" value={cur.guaranteeHeading || ''} onChange={(e) => setPageField('guaranteeHeading', e.target.value)} /></label>
+          <label className="block text-sm font-medium">Guarantee Text<textarea className="input mt-1" rows={3} value={cur.guaranteeText || ''} onChange={(e) => setPageField('guaranteeText', e.target.value)} /></label>
+          <label className="block text-sm font-medium">Checklist Section Heading<input className="input mt-1" value={cur.standardHeading || ''} onChange={(e) => setPageField('standardHeading', e.target.value)} /></label>
+          <label className="block text-sm font-medium">Checklist Section Subtitle<input className="input mt-1" value={cur.standardSub || ''} onChange={(e) => setPageField('standardSub', e.target.value)} /></label>
+          <label className="block text-sm font-medium">Bottom CTA Heading<input className="input mt-1" value={cur.ctaHeading || ''} onChange={(e) => setPageField('ctaHeading', e.target.value)} /></label>
+          <label className="block text-sm font-medium">Bottom CTA Subtitle<input className="input mt-1" value={cur.ctaSub || ''} onChange={(e) => setPageField('ctaSub', e.target.value)} /></label>
+        </div>
+      )}
+
+      {selectedPage === 'pricingPage' && (
+        <div className="space-y-4">
+          {(cur.plans || []).map((plan, idx) => (
+            <div key={idx} className="card space-y-3">
+              <h3 className="text-base font-bold text-navy-900">Package #{idx + 1}: {plan.name}</h3>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold">Package Name<input className="input mt-1 !py-1.5" value={plan.name || ''} onChange={(e) => setPageField('plans', cur.plans.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))} /></label>
+                <label className="block text-xs font-semibold">Highlight Badge<input className="input mt-1 !py-1.5" value={plan.badge || ''} onChange={(e) => setPageField('plans', cur.plans.map((x, i) => (i === idx ? { ...x, badge: e.target.value } : x)))} /></label>
+              </div>
+              <label className="block text-xs font-semibold">Summary<input className="input mt-1 !py-1.5" value={plan.summary || ''} onChange={(e) => setPageField('plans', cur.plans.map((x, i) => (i === idx ? { ...x, summary: e.target.value } : x)))} /></label>
+              <label className="block text-xs font-semibold">Quote Basis Note<input className="input mt-1 !py-1.5" value={plan.quoteBasis || ''} onChange={(e) => setPageField('plans', cur.plans.map((x, i) => (i === idx ? { ...x, quoteBasis: e.target.value } : x)))} /></label>
+              <label className="block text-xs font-semibold">
+                Included Features (one per line)
+                <ControlledLinesField
+                  rows={5}
+                  value={plan.features}
+                  onChange={(arr) => setPageField('plans', cur.plans.map((x, i) => (i === idx ? { ...x, features: arr } : x)))}
+                />
+              </label>
+            </div>
+          ))}
+          <div className="card space-y-3">
+            <h3 className="text-base font-bold text-navy-900">Commercial Callout Box</h3>
+            <label className="block text-sm font-medium">Heading<input className="input mt-1" value={cur.commercialHeading || ''} onChange={(e) => setPageField('commercialHeading', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Description<textarea className="input mt-1" rows={2} value={cur.commercialDesc || ''} onChange={(e) => setPageField('commercialDesc', e.target.value)} /></label>
+          </div>
+        </div>
+      )}
+
+      {selectedPage === 'faqsPage' && (
+        <div className="card space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-navy-900">General FAQs</h2>
+            <button
+              type="button"
+              onClick={() => setPageField('generalFaqs', [...(cur.generalFaqs || []), { q: 'New question', a: 'Answer here' }])}
+              className="btn btn-ghost !py-1.5 !px-3 text-xs inline-flex items-center gap-1"
+            >
+              <Plus size={14} /> Add FAQ
+            </button>
+          </div>
+          <label className="block text-sm font-medium">Section Heading<input className="input mt-1" value={cur.generalHeading || ''} onChange={(e) => setPageField('generalHeading', e.target.value)} /></label>
+          {(cur.generalFaqs || []).map((faq, idx) => (
+            <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-brand">FAQ #{idx + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => setPageField('generalFaqs', cur.generalFaqs.filter((_, i) => i !== idx))}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Remove
+                </button>
+              </div>
+              <input className="input !py-1.5 text-sm font-semibold" value={faq.q || ''} onChange={(e) => setPageField('generalFaqs', cur.generalFaqs.map((x, i) => (i === idx ? { ...x, q: e.target.value } : x)))} />
+              <textarea className="input !py-1.5 text-xs" rows={2} value={faq.a || ''} onChange={(e) => setPageField('generalFaqs', cur.generalFaqs.map((x, i) => (i === idx ? { ...x, a: e.target.value } : x)))} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {selectedPage === 'reviewsPage' && (
+        <div className="card space-y-4">
+          <h2 className="text-lg font-bold text-navy-900">Feedback Policy Card</h2>
+          <label className="block text-sm font-medium">Heading<input className="input mt-1" value={cur.policyHeading || ''} onChange={(e) => setPageField('policyHeading', e.target.value)} /></label>
+          <label className="block text-sm font-medium">Policy Description<textarea className="input mt-1" rows={3} value={cur.policyText || ''} onChange={(e) => setPageField('policyText', e.target.value)} /></label>
+        </div>
+      )}
+
+      {selectedPage === 'contactPage' && (
+        <div className="card space-y-4">
+          <h2 className="text-lg font-bold text-navy-900">Contact Page Cards & Form Heading</h2>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <label className="block text-sm font-medium">Direct Info Heading<input className="input mt-1" value={cur.infoHeading || ''} onChange={(e) => setPageField('infoHeading', e.target.value)} /></label>
+            <label className="block text-sm font-medium">Form Heading<input className="input mt-1" value={cur.formHeading || ''} onChange={(e) => setPageField('formHeading', e.target.value)} /></label>
+          </div>
+          <label className="block text-sm font-medium">Direct Info Subtext<input className="input mt-1" value={cur.infoSub || ''} onChange={(e) => setPageField('infoSub', e.target.value)} /></label>
+          <label className="block text-sm font-medium">Response Badge Title<input className="input mt-1" value={cur.responseHeading || ''} onChange={(e) => setPageField('responseHeading', e.target.value)} /></label>
+          <label className="block text-sm font-medium">Response Badge Text<textarea className="input mt-1" rows={2} value={cur.responseText || ''} onChange={(e) => setPageField('responseText', e.target.value)} /></label>
+        </div>
+      )}
+
+      {(selectedPage === 'privacyPage' || selectedPage === 'termsPage') && (
+        <div className="card space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-navy-900">Document Sections</h2>
+            <button
+              type="button"
+              onClick={() => setPageField('sections', [...(cur.sections || []), { heading: 'New Section', body: 'Details here.' }])}
+              className="btn btn-ghost !py-1.5 !px-3 text-xs inline-flex items-center gap-1"
+            >
+              <Plus size={14} /> Add Section
+            </button>
+          </div>
+          {(cur.sections || []).map((sec, idx) => (
+            <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-brand">Section #{idx + 1}</span>
+                <button type="button" onClick={() => setPageField('sections', cur.sections.filter((_, i) => i !== idx))} className="text-xs text-red-600 hover:underline">
+                  Remove
+                </button>
+              </div>
+              <input className="input !py-1.5 text-sm font-semibold" value={sec.heading || ''} onChange={(e) => setPageField('sections', cur.sections.map((x, i) => (i === idx ? { ...x, heading: e.target.value } : x)))} />
+              <textarea className="input !py-1.5 text-xs" rows={3} value={sec.body || ''} onChange={(e) => setPageField('sections', cur.sections.map((x, i) => (i === idx ? { ...x, body: e.target.value } : x)))} />
+            </div>
+          ))}
+        </div>
+      )}
+    </form>
+  );
+}
+
+// -------------------------------------------------------------
+// MEDIA LIBRARY (DEVICE UPLOAD + CLOUDINARY/FALLBACK + BUILTIN GALLERY)
 // -------------------------------------------------------------
 export function MediaLibrary() {
   const [assets, setAssets] = useState([]);
   const [statusInfo, setStatusInfo] = useState(null);
+  const [backendSupported, setBackendSupported] = useState(true);
   const [sectionFilter, setSectionFilter] = useState('all');
-  const [uploadForm, setUploadForm] = useState({ title: '', alt: '', section: 'general' });
+  const [uploadForm, setUploadForm] = useState({ title: '', alt: '', section: 'services' });
   const [previewUrl, setPreviewUrl] = useState('');
   const [pendingFile, setPendingFile] = useState(null);
   const [progress, setProgress] = useState(0);
@@ -1234,32 +2069,37 @@ export function MediaLibrary() {
   const load = useCallback(async () => {
     try {
       const [mRes, sRes] = await Promise.all([api.get('/admin/media'), api.get('/admin/media/status')]);
-      setAssets(mRes.data || []);
+      setAssets(Array.isArray(mRes.data) ? mRes.data : []);
       setStatusInfo(sRes.data || null);
-    } catch {
-      setMsg({ type: 'err', text: 'Failed to load Media Library.' });
+      setBackendSupported(true);
+    } catch (er) {
+      if (er.response?.status === 404) {
+        setBackendSupported(false);
+        setAssets([]);
+        setStatusInfo({ provider: 'legacy', configured: false, maxFileSizeMB: 8 });
+      } else {
+        setMsg({ type: 'err', text: 'Failed to load Media Library.' });
+      }
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   function onFileSelect(e) {
     const file = e.target.files?.[0];
     if (!file) return;
     setMsg(null);
-    if (!ALLOWED_MIME.includes(file.type)) {
-      setMsg({ type: 'err', text: 'Only JPEG, PNG, WebP, or AVIF images are allowed.' });
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setMsg({ type: 'err', text: 'File exceeds 8 MB maximum upload limit.' });
+    if (!file.type.startsWith('image/') && !/\.(jpg|jpeg|png|webp|avif|ico|heic)$/i.test(file.name)) {
+      setMsg({ type: 'err', text: 'Please select a valid image file.' });
       return;
     }
     setPendingFile(file);
     setUploadForm((f) => ({
       ...f,
       title: f.title || file.name.replace(/\.[^.]+$/, ''),
-      alt: f.alt || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ')
+      alt: f.alt || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
     }));
     const reader = new FileReader();
     reader.onload = () => setPreviewUrl(String(reader.result || ''));
@@ -1273,22 +2113,29 @@ export function MediaLibrary() {
     setProgress(5);
     setMsg(null);
 
-    const fd = new FormData();
-    fd.append('image', pendingFile);
-    fd.append('title', uploadForm.title);
-    fd.append('alt', uploadForm.alt);
-    fd.append('section', uploadForm.section);
-
     try {
-      await api.post('/admin/media/upload', fd, {
+      const compressed = await prepareUploadFile(pendingFile);
+      if (compressed.size > MAX_UPLOAD_BYTES) {
+        setMsg({ type: 'err', text: 'File exceeds 8 MB maximum upload limit even after compression.' });
+        return;
+      }
+
+      const fd = new FormData();
+      fd.append('image', compressed);
+      fd.append('title', uploadForm.title);
+      fd.append('alt', uploadForm.alt);
+      fd.append('section', normalizeSection(uploadForm.section));
+
+      const endpoint = backendSupported ? '/admin/media/upload' : '/admin/upload';
+      const res = await api.post(endpoint, fd, {
         onUploadProgress: (ev) => {
           if (ev.total) setProgress(Math.round((ev.loaded / ev.total) * 100));
-        }
+        },
       });
       setPendingFile(null);
       setPreviewUrl('');
       setUploadForm({ title: '', alt: '', section: uploadForm.section });
-      setMsg({ type: 'ok', text: 'Image uploaded and saved to Media Library.' });
+      setMsg({ type: 'ok', text: `Image uploaded cleanly (${res.data.url || res.data.asset?.url}).` });
       emitContentUpdated();
       await load();
     } catch (er) {
@@ -1301,7 +2148,7 @@ export function MediaLibrary() {
 
   async function saveMeta(id) {
     try {
-      await api.put(`/admin/media/${id}`, editDraft);
+      await api.put(`/admin/media/${id}`, { ...editDraft, section: normalizeSection(editDraft.section) });
       setEditingId(null);
       emitContentUpdated();
       setMsg({ type: 'ok', text: 'Image metadata updated.' });
@@ -1312,12 +2159,9 @@ export function MediaLibrary() {
   }
 
   async function removeAsset(asset) {
+    if (asset.builtin) return;
     const inUse = Array.isArray(asset.usedIn) && asset.usedIn.length > 0;
-    const confirmed = confirm(
-      inUse
-        ? `This image is currently used in: ${asset.usedIn.join(', ')}. Delete anyway?`
-        : 'Delete this image from storage and Media Library?'
-    );
+    const confirmed = confirm(inUse ? `This image is currently used in: ${asset.usedIn.join(', ')}. Delete anyway?` : 'Delete this image from storage and Media Library?');
     if (!confirmed) return;
 
     try {
@@ -1330,14 +2174,15 @@ export function MediaLibrary() {
     }
   }
 
-  const filtered = sectionFilter === 'all' ? assets : assets.filter((a) => a.section === sectionFilter);
+  const allItems = [...assets, ...BUILTIN_MEDIA_ASSETS];
+  const filtered = sectionFilter === 'all' ? allItems : allItems.filter((a) => a.section === sectionFilter);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Media & Image Library</h1>
-          <p className="text-xs text-slate-500 mt-0.5">Upload images directly from laptop, tablet, or phone and assign them anywhere on the site.</p>
+          <p className="text-xs text-slate-500 mt-0.5">Upload images directly from phone, tablet, or desktop, or copy/assign built-in cleaning photos.</p>
         </div>
         <button type="button" onClick={load} className="btn btn-ghost text-xs inline-flex items-center gap-1.5">
           <RefreshCw size={14} /> Refresh
@@ -1345,43 +2190,43 @@ export function MediaLibrary() {
       </div>
 
       {statusInfo && (
-        <div className={`rounded-2xl border p-4 text-xs leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-          statusInfo.configured
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-            : 'bg-amber-50 border-amber-200 text-amber-900'
-        }`}>
+        <div
+          className={`rounded-2xl border p-4 text-xs leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            statusInfo.configured ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'
+          }`}
+        >
           <div className="flex items-start gap-2.5">
             {statusInfo.configured ? <Cloud size={18} className="shrink-0 mt-0.5" /> : <HardDrive size={18} className="shrink-0 mt-0.5" />}
             <div>
               <p className="font-bold">
                 {statusInfo.configured
                   ? 'Cloudinary Cloud Image Storage Active'
-                  : 'Using Server Disk Fallback (/uploads) — Configure Cloudinary for Permanent Cloud Storage'}
+                  : !backendSupported
+                    ? 'Render Backend Needs Manual Deploy for Media Asset Sync'
+                    : 'Using Server Disk Fallback (/uploads) — Configure Cloudinary for Permanent Cloud Storage'}
               </p>
               {!statusInfo.configured && (
                 <p className="mt-1">
-                  To persist uploaded images permanently across server restarts/redeploys on Render, add{' '}
-                  <code>CLOUDINARY_CLOUD_NAME</code>, <code>CLOUDINARY_API_KEY</code>, and <code>CLOUDINARY_API_SECRET</code> to your Render environment variables.
+                  To save mobile/desktop uploads permanently across Render restarts, deploy latest commit on Render and set{' '}
+                  <code>CLOUDINARY_CLOUD_NAME</code>, <code>CLOUDINARY_API_KEY</code>, and <code>CLOUDINARY_API_SECRET</code> in Render Environment Variables.
                 </p>
               )}
             </div>
           </div>
-          <span className="shrink-0 font-semibold">Max {statusInfo.maxFileSizeMB} MB · JPG/PNG/WebP/AVIF</span>
+          <span className="shrink-0 font-semibold">Auto-resizes mobile photos · Max {statusInfo.maxFileSizeMB || 8} MB</span>
         </div>
       )}
 
       {/* Upload Box */}
       <form onSubmit={handleUpload} className="card space-y-4">
-        <h2 className="text-lg font-bold text-navy-900">Upload New Image</h2>
+        <h2 className="text-lg font-bold text-navy-900">Upload Image from Your Device</h2>
         <div className="grid gap-4 md:grid-cols-12 items-start">
           <div className="md:col-span-4 space-y-3">
             <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center cursor-pointer hover:border-brand transition">
               <Upload size={26} className="text-brand mb-2" />
-              <span className="text-xs font-bold text-navy-900">
-                {pendingFile ? pendingFile.name : 'Tap or click to choose image'}
-              </span>
-              <span className="text-[11px] text-slate-500 mt-1">Phone camera, tablet, or desktop</span>
-              <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,image/avif" onChange={onFileSelect} />
+              <span className="text-xs font-bold text-navy-900">{pendingFile ? pendingFile.name : 'Tap or click to choose image'}</span>
+              <span className="text-[11px] text-slate-500 mt-1">Phone camera, gallery, tablet, or PC</span>
+              <input type="file" className="sr-only" accept="image/*" onChange={onFileSelect} />
             </label>
             {previewUrl && (
               <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
@@ -1408,7 +2253,11 @@ export function MediaLibrary() {
                   value={uploadForm.section}
                   onChange={(e) => setUploadForm((f) => ({ ...f, section: e.target.value }))}
                 >
-                  {MEDIA_SECTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+                  {MEDIA_SECTIONS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -1441,7 +2290,10 @@ export function MediaLibrary() {
               {pendingFile && (
                 <button
                   type="button"
-                  onClick={() => { setPendingFile(null); setPreviewUrl(''); }}
+                  onClick={() => {
+                    setPendingFile(null);
+                    setPreviewUrl('');
+                  }}
                   className="btn btn-ghost"
                 >
                   Clear
@@ -1453,9 +2305,12 @@ export function MediaLibrary() {
       </form>
 
       {msg && (
-        <div role="status" className={`rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-2 ${
-          msg.type === 'err' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-        }`}>
+        <div
+          role="status"
+          className={`rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-2 ${
+            msg.type === 'err' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+          }`}
+        >
           {msg.type === 'err' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
           {msg.text}
         </div>
@@ -1472,93 +2327,85 @@ export function MediaLibrary() {
               sectionFilter === sec ? 'bg-brand text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
             }`}
           >
-            {sec} ({sec === 'all' ? assets.length : assets.filter((x) => x.section === sec).length})
+            {sec} ({sec === 'all' ? allItems.length : allItems.filter((x) => x.section === sec).length})
           </button>
         ))}
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="card text-center py-12 text-sm text-slate-500">
-          No images uploaded to this section yet. Upload one above or pick images when editing any service or banner.
-        </div>
-      ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((a) => {
-            const fullUrl = resolveImageUrl(a.url);
-            const isEditing = editingId === a._id;
-            return (
-              <div key={a._id} className="card !p-0 overflow-hidden flex flex-col justify-between">
-                <div>
-                  <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
-                    <img
-                      src={fullUrl}
-                      alt={a.alt || a.title}
-                      onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
-                      className="h-full w-full object-cover"
-                    />
-                    <span className="absolute top-2 left-2 rounded-md bg-navy-900/80 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                      {a.section} · {a.provider}
-                    </span>
-                  </div>
-
-                  <div className="p-4 space-y-2">
-                    {isEditing ? (
-                      <div className="space-y-2">
-                        <input
-                          className="input !py-1.5 text-xs"
-                          placeholder="Title"
-                          value={editDraft.title || ''}
-                          onChange={(e) => setEditDraft((d) => ({ ...d, title: e.target.value }))}
-                        />
-                        <input
-                          className="input !py-1.5 text-xs"
-                          placeholder="Alt text"
-                          value={editDraft.alt || ''}
-                          onChange={(e) => setEditDraft((d) => ({ ...d, alt: e.target.value }))}
-                        />
-                        <select
-                          className="input !py-1.5 text-xs capitalize"
-                          value={editDraft.section || 'general'}
-                          onChange={(e) => setEditDraft((d) => ({ ...d, section: e.target.value }))}
-                        >
-                          {MEDIA_SECTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-                        </select>
-                        <div className="flex gap-2">
-                          <button type="button" onClick={() => saveMeta(a._id)} className="btn btn-primary !py-1 !px-3 text-xs">Save</button>
-                          <button type="button" onClick={() => setEditingId(null)} className="btn btn-ghost !py-1 !px-3 text-xs">Cancel</button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <p className="font-bold text-sm text-navy-900 truncate">{a.title || 'Untitled image'}</p>
-                        <p className="text-xs text-slate-600 line-clamp-2">{a.alt || 'No alt text added'}</p>
-                        {a.usedIn?.length > 0 && (
-                          <div className="flex flex-wrap gap-1 pt-1">
-                            {a.usedIn.map((u) => (
-                              <span key={u} className="rounded bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand">
-                                Used: {u}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((a) => {
+          const fullUrl = resolveImageUrl(a.url);
+          const isEditing = editingId === a._id;
+          return (
+            <div key={a._id} className="card !p-0 overflow-hidden flex flex-col justify-between">
+              <div>
+                <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+                  <img
+                    src={fullUrl}
+                    alt={a.alt || a.title}
+                    onError={(e) => {
+                      e.currentTarget.src = FALLBACK_IMAGE;
+                    }}
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute top-2 left-2 rounded-md bg-navy-900/80 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                    {a.section} · {a.provider}
+                  </span>
                 </div>
 
-                <div className="border-t border-slate-100 px-4 py-2.5 bg-slate-50/70 flex items-center justify-between text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(a.url);
-                      setCopiedId(a._id);
-                      setTimeout(() => setCopiedId(null), 1500);
-                    }}
-                    className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-brand"
-                  >
-                    {copiedId === a._id ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
-                    {copiedId === a._id ? 'Copied' : 'Copy URL'}
-                  </button>
+                <div className="p-4 space-y-2">
+                  {isEditing ? (
+                    <div className="space-y-2">
+                      <input className="input !py-1.5 text-xs" placeholder="Title" value={editDraft.title || ''} onChange={(e) => setEditDraft((d) => ({ ...d, title: e.target.value }))} />
+                      <input className="input !py-1.5 text-xs" placeholder="Alt text" value={editDraft.alt || ''} onChange={(e) => setEditDraft((d) => ({ ...d, alt: e.target.value }))} />
+                      <select className="input !py-1.5 text-xs capitalize" value={editDraft.section || 'other'} onChange={(e) => setEditDraft((d) => ({ ...d, section: e.target.value }))}>
+                        {MEDIA_SECTIONS.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => saveMeta(a._id)} className="btn btn-primary !py-1 !px-3 text-xs">
+                          Save
+                        </button>
+                        <button type="button" onClick={() => setEditingId(null)} className="btn btn-ghost !py-1 !px-3 text-xs">
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="font-bold text-sm text-navy-900 truncate">{a.title || 'Untitled image'}</p>
+                      <p className="text-xs text-slate-600 line-clamp-2">{a.alt || 'No alt text added'}</p>
+                      {a.usedIn?.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {a.usedIn.map((u) => (
+                            <span key={u} className="rounded bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand">
+                              Used: {u}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="border-t border-slate-100 px-4 py-2.5 bg-slate-50/70 flex items-center justify-between text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(a.url);
+                    setCopiedId(a._id);
+                    setTimeout(() => setCopiedId(null), 1500);
+                  }}
+                  className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-brand"
+                >
+                  {copiedId === a._id ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                  {copiedId === a._id ? 'Copied' : 'Copy URL'}
+                </button>
+                {!a.builtin && (
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
@@ -1570,20 +2417,16 @@ export function MediaLibrary() {
                     >
                       Edit
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => removeAsset(a)}
-                      className="inline-flex items-center gap-1 font-semibold text-red-600 hover:underline"
-                    >
+                    <button type="button" onClick={() => removeAsset(a)} className="inline-flex items-center gap-1 font-semibold text-red-600 hover:underline">
                       <Trash2 size={13} /> Delete
                     </button>
                   </div>
-                </div>
+                )}
               </div>
-            );
-          })}
-        </div>
-      )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -1602,15 +2445,15 @@ const SET = [
   ['serviceLocationsNote', 'Service Locations Note (shown in footer & contact page)'],
   ['openingHours', 'Opening Hours (e.g. Mon–Sun 7:00 AM – 8:00 PM)'],
   ['mapEmbedUrl', 'Google Maps Embed URL (optional)'],
-  ['logo', 'Website Logo', 'image', 'branding'],
+  ['logo', 'Website Logo', 'image', 'brand'],
   ['logoAlt', 'Logo Alt Text'],
-  ['favicon', 'Favicon Image (PNG/WebP/ICO)', 'image', 'branding'],
-  ['defaultOgImage', 'Default Social Share Image', 'image', 'branding'],
+  ['favicon', 'Favicon Image (PNG/WebP/ICO)', 'image', 'brand'],
+  ['defaultOgImage', 'Default Social Share Image', 'image', 'brand'],
   ['footerDescription', 'Footer About Paragraph', 'area'],
   ['footerBadge', 'Footer Trust Badge Text'],
   ['copyrightText', 'Footer Copyright Text (optional)'],
   ['homeMetaTitle', 'Homepage SEO Title'],
-  ['homeMetaDescription', 'Homepage SEO Meta Description', 'area']
+  ['homeMetaDescription', 'Homepage SEO Meta Description', 'area'],
 ];
 
 export function Settings() {
@@ -1618,7 +2461,9 @@ export function Settings() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
 
-  useEffect(() => { api.get('/admin/settings').then((r) => setS(r.data)); }, []);
+  useEffect(() => {
+    api.get('/admin/settings').then((r) => setS(r.data));
+  }, []);
   if (!s) return <p>Loading…</p>;
 
   const nest = (g, k) => (e) => setS({ ...s, [g]: { ...(s[g] || {}), [k]: e.target.value } });
@@ -1649,13 +2494,18 @@ export function Settings() {
             {s.contentVersion ? ` · Sync v${s.contentVersion}` : ''}
           </p>
         </div>
-        <button disabled={saving} className="btn btn-primary">{saving ? 'Saving…' : 'Save Settings'}</button>
+        <button disabled={saving} className="btn btn-primary">
+          {saving ? 'Saving…' : 'Save Settings'}
+        </button>
       </div>
 
       {msg && (
-        <div role="status" className={`rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-2 ${
-          msg.type === 'err' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-        }`}>
+        <div
+          role="status"
+          className={`rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-2 ${
+            msg.type === 'err' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+          }`}
+        >
           {msg.type === 'err' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
           {msg.text}
         </div>
@@ -1672,18 +2522,26 @@ export function Settings() {
         {['facebook', 'instagram', 'linkedin', 'youtube', 'googleBusiness'].map((k) => (
           <label key={k} className="block text-sm font-medium capitalize">
             {k}
-            <input className="input mt-1" value={s.social?.[k] || ''} onChange={nest('social', k)} placeholder={`https://...`} />
+            <input className="input mt-1" value={s.social?.[k] || ''} onChange={nest('social', k)} placeholder="https://..." />
           </label>
         ))}
       </div>
 
       <div className="card space-y-4">
         <h2 className="text-lg font-bold text-navy-900">Analytics & Search Verification</h2>
-        <label className="block text-sm font-medium">GA4 measurement ID (G-XXXXXXX)<input className="input mt-1" value={s.analytics?.ga4Id || ''} onChange={nest('analytics', 'ga4Id')} /></label>
-        <label className="block text-sm font-medium">Search Console verification token<input className="input mt-1" value={s.analytics?.gscVerification || ''} onChange={nest('analytics', 'gscVerification')} /></label>
+        <label className="block text-sm font-medium">
+          GA4 measurement ID (G-XXXXXXX)
+          <input className="input mt-1" value={s.analytics?.ga4Id || ''} onChange={nest('analytics', 'ga4Id')} />
+        </label>
+        <label className="block text-sm font-medium">
+          Search Console verification token
+          <input className="input mt-1" value={s.analytics?.gscVerification || ''} onChange={nest('analytics', 'gscVerification')} />
+        </label>
       </div>
 
-      <button disabled={saving} className="btn btn-primary">{saving ? 'Saving…' : 'Save & Publish Settings'}</button>
+      <button disabled={saving} className="btn btn-primary">
+        {saving ? 'Saving…' : 'Save & Publish Settings'}
+      </button>
     </form>
   );
 }

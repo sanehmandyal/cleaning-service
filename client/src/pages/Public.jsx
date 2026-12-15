@@ -39,7 +39,7 @@ import {
 import { useApi, usePageMeta } from '../hooks.js';
 import { useSettings } from '../components/Layout.jsx';
 import { Loading, Missing, Breadcrumbs, Faqs, Checklist, Paragraphs, Img, SmartImage, EnquiryForm, StarRating } from '../components/Shared.jsx';
-import { servicesData, areasData, blogData, defaultHomeContent, defaultAboutContent } from '../data.js';
+import { servicesData, areasData, blogData, defaultHomeContent, defaultAboutContent, defaultPagesContent } from '../data.js';
 
 export const Hero = ({ h1, sub, badge, bgImage, bgAlt, objectPosition = 'center 25%', children }) => (
   <section className="relative overflow-hidden bg-gradient-to-br from-navy-900 via-navy-800 to-brand text-white py-14 sm:py-20">
@@ -443,32 +443,13 @@ export function BeforeAfterShowcase() {
 // SECTION 3: INSIDE OUR CLEANING TOOLKIT (GREEN SCIENCE & GEAR)
 // -------------------------------------------------------------
 export function CleaningToolkit() {
-  const tools = [
-    {
-      icon: Sparkles,
-      title: 'Commercial Multi-Cyclonic HEPA Vacuums',
-      specs: '0.3 Micron Filtration · 99.97% Efficiency',
-      desc: 'Unlike standard household vacuums that exhaust microscopic dust back into the room, our commercial systems seal in allergens, pollen, and pet dander.'
-    },
-    {
-      icon: Layers,
-      title: '4-Zone Color-Coded Microfiber Weave',
-      specs: 'Zero Cross-Contamination Guarantee',
-      desc: 'We enforce strict medical-standard color coding: Red for toilets, Yellow for washbasins, Blue for mirrors/glass, and Green for food preparation counters.'
-    },
-    {
-      icon: ShieldCheck,
-      title: 'Zero-VOC Plant-Derived Enzyme Formulas',
-      specs: '100% Biodegradable · Pet & Infant Safe',
-      desc: 'Our specialized cleaning solutions break down organic grime naturally without harsh chlorine bleach, caustic ammonia, or toxic artificial fragrances.'
-    },
-    {
-      icon: SprayCan,
-      title: '212°F High-Temperature Steam Systems',
-      specs: 'Thermal Sanitization · Kills 99.9% Bacteria',
-      desc: 'Commercial dry-steam dissolves hardened bathroom grime, sanitizes grout lines, and revitalizes high-traffic floor areas without heavy chemicals.'
-    }
-  ];
+  const st = useSettings();
+  const hc = st.homeContent || defaultHomeContent;
+  const icons = [Sparkles, Layers, ShieldCheck, SprayCan];
+  const rawTools = Array.isArray(hc.toolkitItems) && hc.toolkitItems.length > 0
+    ? hc.toolkitItems
+    : defaultHomeContent.toolkitItems;
+  const tools = rawTools.map((t, i) => ({ ...t, icon: icons[i % icons.length] }));
 
   return (
     <section className="bg-navy-900 text-white py-16 sm:py-20 relative overflow-hidden">
@@ -476,10 +457,10 @@ export function CleaningToolkit() {
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-14">
           <span className="text-brand-100 font-semibold text-xs uppercase tracking-wider bg-white/10 px-3.5 py-1.5 rounded-full border border-white/15">
-            Engineering a Deeper Clean
+            {hc.toolkitBadge || 'Engineering a Deeper Clean'}
           </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-4">Inside Our Professional Cleaning Toolkit</h2>
-          <p className="mt-3 text-blue-100 text-sm">We don’t rely on generic grocery store sprays. Here is the hospital-grade equipment and green chemistry our specialists bring to your property.</p>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-4">{hc.toolkitHeading || 'Inside Our Professional Cleaning Toolkit'}</h2>
+          <p className="mt-3 text-blue-100 text-sm">{hc.toolkitSubheading || 'We don’t rely on generic grocery store sprays. Here is the hospital-grade equipment and green chemistry our specialists bring to your property.'}</p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -508,90 +489,24 @@ export function CleaningToolkit() {
 // SECTION 4: 50-POINT ROOM-BY-ROOM CHECKLIST EXPLORER
 // -------------------------------------------------------------
 export function RoomChecklistExplorer() {
-  const [room, setRoom] = useState('kitchen');
-  const rooms = {
-    kitchen: {
-      name: 'Kitchen',
-      icon: '🍳',
-      items: [
-        'Degrease range hood exterior, filter screens & stovetop burners',
-        'Scrub, disinfect and polish stainless steel or porcelain sink',
-        'Wipe all countertop perimeters, stone backsplashes & grout lines',
-        'Wipe exterior of all appliances (refrigerator, dishwasher, oven)',
-        'Thoroughly clean inside microwave ceiling, turntable & walls',
-        'Hand-wipe cabinet exterior faces, drawer handles & pulls',
-        'Sanitize small appliances (toaster, coffee station, kettle)',
-        'Vacuum baseboards, sweep and damp-mop tile or hardwood floors',
-        'Empty kitchen waste & recycling receptacles, reline with fresh bags',
-        'Detail wipe window sills, switch plates & breakfast bar stools'
-      ]
-    },
-    bath: {
-      name: 'Bathrooms',
-      icon: '🚿',
-      items: [
-        'Descale wall tiles, grout lines, and frameless shower glass doors',
-        'Scrub, sanitize and polish porcelain bathtubs and shower basins',
-        'Disinfect toilet bowl interior, seat, base, hinges, and exterior tank',
-        'Clean vanity sinks, mirrors, and shine all chrome faucets',
-        'Sanitize soap dispensers, toothbrush holders, and accessories',
-        'Dust exhaust fan vent covers, light bars, and shelving',
-        'Vacuum bathroom floor mats and damp-mop tile with hospital disinfectant',
-        'Wipe down towel bars, door handles, and privacy locks',
-        'Empty wastebaskets and sanitize interior bin',
-        'Neatly fold clean towels and arrange toiletries'
-      ]
-    },
-    living: {
-      name: 'Living & Dining',
-      icon: '🛋️',
-      items: [
-        'Dust all accessible surfaces, coffee tables, consoles & bookcases',
-        'HEPA vacuum sofas, fabric chairs, and underneath cushions',
-        'Edge-to-edge vacuuming along baseboards, carpet perimeters & area rugs',
-        'Damp-mop hardwood, laminate, or tile with pH-neutral conditioner',
-        'Dust high ceiling fan blades, light fixtures & crown moldings',
-        'Wipe down door frames, handles, and electrical switch plates',
-        'Neatly arrange throw blankets, pillows, and media remotes',
-        'Dust blinds, window sills, and patio sliding door tracks'
-      ]
-    },
-    bed: {
-      name: 'Bedrooms',
-      icon: '🛏️',
-      items: [
-        'Dust all bedside tables, dressers, headboards & decor items',
-        'Make beds neatly and change linens upon request',
-        'HEPA vacuum carpets, area rugs, and under accessible bed frames',
-        'Wipe baseboards, door moldings, and closet door handles',
-        'Dust mirrors, lampshades, and picture frames',
-        'Empty bedroom wastebaskets and replace liners',
-        'Damp-mop hard surface floors and check closet door tracks',
-        'Wipe all light switches and wall scuffs with non-abrasive sponge'
-      ]
-    },
-    hygiene: {
-      name: 'Hygiene & Air Quality',
-      icon: '🌿',
-      items: [
-        'Double-filtered HEPA air purification during entire vacuuming pass',
-        'Disinfection of high-frequency touchpoints (handles, remotes, phones)',
-        'Zero cross-contamination 4-color microfiber cloth separation',
-        'Plant-based hypoallergenic products with zero artificial fragrances',
-        'Damp-dusting method prevents airborne particulate recirculation',
-        'Sanitization of cleaning tools between every client property'
-      ]
-    }
-  };
-
-  const current = rooms[room];
+  const st = useSettings();
+  const hc = st.homeContent || defaultHomeContent;
+  const srcRooms = hc.checklistRooms && Object.keys(hc.checklistRooms).length > 0
+    ? hc.checklistRooms
+    : defaultHomeContent.checklistRooms;
+  const iconsByKey = { kitchen: '🍳', bath: '🚿', living: '🛋️', bed: '🛏️' };
+  const rooms = Object.fromEntries(
+    Object.entries(srcRooms).map(([k, v]) => [k, { icon: v.icon || iconsByKey[k] || '✨', name: v.name || k, items: Array.isArray(v.items) ? v.items : [] }])
+  );
+  const [room, setRoom] = useState(Object.keys(rooms)[0] || 'kitchen');
+  const current = rooms[room] || Object.values(rooms)[0];
 
   return (
     <section className="section !py-16">
       <div className="text-center max-w-2xl mx-auto mb-10">
-        <span className="text-brand font-semibold text-xs uppercase tracking-wider">Methodical Quality</span>
-        <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-1">Our 50-Point Room-by-Room Standard</h2>
-        <p className="mt-2 text-slate-600 text-sm">Every visit is guided by an exhaustive room checklist so no corner or baseboard is ever overlooked.</p>
+        <span className="text-brand font-semibold text-xs uppercase tracking-wider">{hc.checklistBadge || '50-Point Inspection Standard'}</span>
+        <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-1">{hc.checklistHeading || 'Explore What We Clean in Every Room'}</h2>
+        <p className="mt-2 text-slate-600 text-sm">{hc.checklistSubheading || 'Every visit is guided by an exhaustive room checklist so no corner or baseboard is ever overlooked.'}</p>
       </div>
 
       {/* Room Tabs */}
@@ -645,36 +560,19 @@ export function RoomChecklistExplorer() {
 // SECTION 5: CLEANER VETTING & SECURITY STANDARDS
 // -------------------------------------------------------------
 export function CleanerVettingProcess() {
-  const steps = [
-    {
-      step: '01',
-      title: 'Triple-Layer Background Screening',
-      desc: 'Every prospective cleaner undergoes federal, state, and county criminal background checks, identity confirmation, and professional reference verification.'
-    },
-    {
-      step: '02',
-      title: 'Practical Hands-on Skill Evaluation',
-      desc: 'Applicants must pass timed, rigorous practical examinations in our simulated training space, evaluating speed, thoroughness, and gentle surface care.'
-    },
-    {
-      step: '03',
-      title: '40 Hours of Supervised Mentorship',
-      desc: 'New hires shadow master trainers on live jobs, mastering fine materials like Carrera marble, untreated hardwoods, quartzite, and brushed nickel.'
-    },
-    {
-      step: '04',
-      title: 'Bonded, Fully Insured & Continually Audited',
-      desc: 'We carry comprehensive liability insurance. Unannounced supervisor audits and continuous 5-star customer review benchmarks ensure unwavering quality.'
-    }
-  ];
+  const st = useSettings();
+  const hc = st.homeContent || defaultHomeContent;
+  const steps = Array.isArray(hc.vettingSteps) && hc.vettingSteps.length > 0
+    ? hc.vettingSteps
+    : defaultHomeContent.vettingSteps;
 
   return (
     <section className="bg-brand-50 py-16 sm:py-20 border-t border-slate-200">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-14">
-          <span className="text-brand font-semibold text-xs uppercase tracking-wider">Uncompromising Trust</span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-1">Only the Top 2% of Applicants Clean Your Home</h2>
-          <p className="mt-2 text-slate-600 text-sm">We know inviting someone into your personal living space requires complete confidence. Here is our 4-stage vetting framework.</p>
+          <span className="text-brand font-semibold text-xs uppercase tracking-wider">{hc.vettingBadge || 'Uncompromising Trust'}</span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-1">{hc.vettingHeading || 'Only the Top 2% of Applicants Clean Your Home'}</h2>
+          <p className="mt-2 text-slate-600 text-sm">{hc.vettingSubheading || 'We know inviting someone into your personal living space requires complete confidence. Here is our 4-stage vetting framework.'}</p>
         </div>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -837,35 +735,20 @@ export function SatisfactionGuaranteeSection() {
 // HOW IT WORKS: 3 EASY STEPS
 // -------------------------------------------------------------
 export function HowItWorksSection() {
-  const steps = [
-    {
-      num: '01',
-      title: 'Book in 60 Seconds',
-      desc: 'Pick your property size, cleaning depth, and preferred arrival slot with transparent upfront pricing.',
-      icon: CalendarCheck
-    },
-    {
-      num: '02',
-      title: 'Certified Technicians Arrive',
-      desc: 'Our vetted, bonded specialists arrive fully equipped with hospital-grade HEPA systems & eco-friendly supplies.',
-      icon: ShieldCheck
-    },
-    {
-      num: '03',
-      title: 'Spotless Guarantee Walkthrough',
-      desc: 'Inspect your sparkling space. If anything was missed, our 24-hour free re-clean guarantee has you covered.',
-      icon: Sparkles
-    }
-  ];
+  const st = useSettings();
+  const hiw = st.homeContent?.howItWorks || defaultHomeContent.howItWorks;
+  const icons = [CalendarCheck, ShieldCheck, Sparkles];
+  const rawSteps = Array.isArray(hiw.steps) && hiw.steps.length > 0 ? hiw.steps : defaultHomeContent.howItWorks.steps;
+  const steps = rawSteps.map((item, i) => ({ ...item, icon: icons[i % icons.length] }));
 
   return (
     <section className="section !py-16">
       <div className="text-center max-w-2xl mx-auto mb-12">
         <span className="text-brand font-semibold text-xs uppercase tracking-wider bg-brand-50 border border-brand/20 px-3.5 py-1.5 rounded-full">
-          Effortless Experience
+          {hiw.badge || 'Effortless Experience'}
         </span>
-        <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-4">How SparkleClean Pro Works</h2>
-        <p className="mt-2 text-slate-600 text-sm">Three straightforward steps to an immaculate, healthier home or office.</p>
+        <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-4">{hiw.heading || 'How SparkleClean Pro Works'}</h2>
+        <p className="mt-2 text-slate-600 text-sm">{hiw.subheading || 'Three straightforward steps to an immaculate, healthier home or office.'}</p>
       </div>
       <div className="grid gap-8 md:grid-cols-3 relative">
         {steps.map((st, i) => {
@@ -1496,44 +1379,46 @@ export function Home() {
       )}
 
       {/* 3-Step Process: How SparkleClean Pro Works */}
-      <HowItWorksSection />
+      {hc.showHowItWorksOnHome !== false && <HowItWorksSection />}
 
       {/* Services Grid */}
-      <section className="section">
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <span className="text-brand font-semibold text-sm tracking-wide uppercase">{hc.servicesBadge || 'What We Offer'}</span>
-          <h2 className="text-3xl sm:text-4xl mt-1">{hc.servicesHeading || 'Tailored Cleaning Solutions'}</h2>
-          <p className="mt-3 text-slate-600">{hc.servicesSubheading || 'From recurring weekly maintenance to intensive deep cleans and corporate offices, choose the service that fits your schedule.'}</p>
-        </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {(services || []).map((s) => (
-            <ServiceCard key={s.slug} s={s} />
-          ))}
-        </div>
-        <div className="mt-10 text-center">
-          <Link to="/services" className="btn btn-ghost font-semibold">
-            View All Services & Inclusions →
-          </Link>
-        </div>
-      </section>
+      {hc.showServicesOnHome !== false && (
+        <section className="section">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="text-brand font-semibold text-sm tracking-wide uppercase">{hc.servicesBadge || 'What We Offer'}</span>
+            <h2 className="text-3xl sm:text-4xl mt-1">{hc.servicesHeading || 'Tailored Cleaning Solutions'}</h2>
+            <p className="mt-3 text-slate-600">{hc.servicesSubheading || 'From recurring weekly maintenance to intensive deep cleans and corporate offices, choose the service that fits your schedule.'}</p>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {(services || []).map((s) => (
+              <ServiceCard key={s.slug} s={s} />
+            ))}
+          </div>
+          <div className="mt-10 text-center">
+            <Link to="/services" className="btn btn-ghost font-semibold">
+              View All Services & Inclusions →
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* SECTION 2: Real Transformations (Before & After Showcase) */}
-      <BeforeAfterShowcase />
+      {hc.showBeforeAfterOnHome !== false && <BeforeAfterShowcase />}
 
       {/* SECTION 3: Cleaning Toolkit (Engineering Clean & Green Science) */}
-      <CleaningToolkit />
+      {hc.showToolkitOnHome !== false && <CleaningToolkit />}
 
       {/* SECTION 4: 50-Point Room-by-Room Checklist Explorer */}
-      <RoomChecklistExplorer />
+      {hc.showChecklistOnHome !== false && <RoomChecklistExplorer />}
 
       {/* SECTION 5: Cleaner Vetting & Security Standards */}
-      <CleanerVettingProcess />
+      {hc.showVettingOnHome !== false && <CleanerVettingProcess />}
 
-      {/* Integrated Admin & Operations Control Center */}
-      <AdminPanelSection />
+      {/* Optional Integrated Admin & Operations Control Center */}
+      {!!hc.showAdminShowcaseOnHome && <AdminPanelSection />}
 
       {/* SECTION 6: Commercial & Office Specialization Hub */}
-      <CommercialOfficeFocus />
+      {hc.showCommercialOnHome !== false && <CommercialOfficeFocus />}
 
       {/* Optional Admin-Controlled Project Gallery Section on Home */}
       {hc.showGalleryOnHome && gallery?.length > 0 && (
@@ -1586,7 +1471,7 @@ export function Home() {
       )}
 
       {/* Latest Cleaning Guides & Blog Articles */}
-      <RecentBlogSection blogs={blogs} />
+      {hc.showBlogOnHome !== false && <RecentBlogSection blogs={blogs} />}
 
       {/* Areas We Serve */}
       {areas?.length > 0 && (
@@ -1718,9 +1603,9 @@ export function AboutPage() {
   return (
     <>
       <Hero
-        badge={ab.badge || 'About SparkleClean Pro'}
-        h1={ab.heading || 'Setting the Standard in Clean Living & Working Spaces'}
-        sub={ab.sub || 'We founded SparkleClean Pro with a singular conviction: home and office cleaning should be dependable, non-toxic, and executed to perfection every single time.'}
+        badge={ab.heroBadge || ab.badge || 'About SparkleClean Pro'}
+        h1={ab.heroTitle || ab.heading || 'Setting the Standard in Clean Living & Working Spaces'}
+        sub={ab.heroSubtitle || ab.sub || 'We founded SparkleClean Pro with a singular conviction: home and office cleaning should be dependable, non-toxic, and executed to perfection every single time.'}
         bgImage={ab.teamImage || '/images/cleaning-team.jpg'}
         bgAlt={ab.teamImageAlt || 'Professional cleaner sanitizing residential interior'}
       />
@@ -1763,25 +1648,23 @@ export function AboutPage() {
       <section className="bg-brand-50 py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-brand font-semibold text-sm tracking-wide uppercase">Core Pillars</span>
-            <h2 className="text-3xl font-extrabold text-navy-900 mt-2">What We Stand For</h2>
-            <p className="mt-3 text-slate-600">Our values guide every vacuum pass, kitchen degreasing, and client interaction.</p>
+            <span className="text-brand font-semibold text-sm tracking-wide uppercase">{ab.coreValuesBadge || 'Core Pillars'}</span>
+            <h2 className="text-3xl font-extrabold text-navy-900 mt-2">{ab.coreValuesHeading || 'What We Stand For'}</h2>
+            <p className="mt-3 text-slate-600">{ab.coreValuesSub || 'Our values guide every vacuum pass, kitchen degreasing, and client interaction.'}</p>
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              [ShieldCheck, 'Integrity & Security', 'All cleaners undergo criminal background checks, in-person interviews, and continuous supervision.'],
-              [Sparkles, 'Eco-Friendly Health', 'Zero chlorine bleach, zero harsh synthetic fumes. Pure plant-derived power safe for all occupants.'],
-              [Clock, 'Punctuality & Reliability', 'We arrive on time, respect your schedule, and follow systematic checklists to ensure no detail is skipped.'],
-              [HeartHandshake, '100% Client Care', 'Transparent billing, responsive customer support, and an ironclad 24-hour free re-clean guarantee.']
-            ].map(([Icon, title, desc]) => (
-              <div key={title} className="card !p-6">
-                <div className="p-3 bg-white text-brand rounded-xl w-fit shadow-sm mb-4">
-                  <Icon size={24} />
+            {(Array.isArray(ab.coreValues) && ab.coreValues.length > 0 ? ab.coreValues : defaultAboutContent.coreValues).map((val, idx) => {
+              const Icon = [ShieldCheck, Sparkles, Clock, HeartHandshake][idx % 4];
+              return (
+                <div key={val.title || idx} className="card !p-6">
+                  <div className="p-3 bg-white text-brand rounded-xl w-fit shadow-sm mb-4">
+                    <Icon size={24} />
+                  </div>
+                  <h3 className="text-lg font-bold text-navy-900">{val.title}</h3>
+                  <p className="mt-2 text-sm text-slate-600 leading-relaxed">{val.desc}</p>
                 </div>
-                <h3 className="text-lg font-bold text-navy-900">{title}</h3>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">{desc}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -1836,62 +1719,17 @@ export function AboutPage() {
 // PRICING & PACKAGES PAGE
 // -------------------------------------------------------------
 export function PricingPage() {
-  usePageMeta('Transparent Cleaning Quotations & Packages | SparkleClean Pro', 'View our honest, upfront cleaning service packages and request a tailored quote for your home or commercial office.');
-
-  const plans = [
-    {
-      name: 'Standard Home Clean',
-      slug: 'home-cleaning',
-      badge: 'Most Popular for Homes',
-      summary: 'Ideal for recurring upkeep of apartments, lofts, and family homes.',
-      quoteBasis: 'Quoted per visit based on bedroom & bathroom layout',
-      features: [
-        'Dusting all reachable surfaces & shelves',
-        'HEPA vacuuming of carpets & rugs',
-        'Sweeping & damp mopping hard floors',
-        'Full bathroom cleaning & sanitizing',
-        'Kitchen counters, sink, & stovetop degreasing',
-        'Trash collection & bin relining'
-      ]
-    },
-    {
-      name: 'Intensive Deep Clean',
-      slug: 'deep-cleaning',
-      badge: 'Best for First Visit',
-      summary: 'Top-to-bottom reset for homes not professionally cleaned in 3+ months.',
-      quoteBasis: 'Priced per property after square footage & condition review',
-      features: [
-        'Everything in Standard Home Clean',
-        'Hand-wiping all baseboards & door frames',
-        'Tile grout descaling & shower glass scrub',
-        'Heavy stove & range hood grease removal',
-        'Ceiling fans & air vent detail dusting',
-        'Behind & under light furniture cleaning'
-      ]
-    },
-    {
-      name: 'Move-In / Move-Out Clean',
-      slug: 'move-in-out-cleaning',
-      badge: '100% Deposit Guarantee',
-      summary: 'End-of-tenancy clean designed to satisfy strict landlord inspections.',
-      quoteBasis: 'Fixed-scope quote covering all interior cabinets & appliances',
-      features: [
-        'Complete inside cabinet & drawer cleaning',
-        'Interior oven & refrigerator scrub',
-        'Wall scuff mark & switch plate wipedown',
-        'Inside all closets & shelf wipedown',
-        'Window sills, tracks & frames',
-        'Complimentary 24-hr re-clean if landlord has notes'
-      ]
-    }
-  ];
+  const st = useSettings();
+  const pg = st.pagesContent?.pricingPage || defaultPagesContent.pricingPage;
+  const plans = Array.isArray(pg.plans) && pg.plans.length > 0 ? pg.plans : defaultPagesContent.pricingPage.plans;
+  usePageMeta(`Packages & Quotations | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
 
   return (
     <>
       <Hero
-        badge="Transparent Quotations"
-        h1="Clear, Honest Service Packages with No Hidden Fees"
-        sub="Choose the level of cleaning you need. Every package includes verified bonded staff, eco-friendly green supplies, and commercial HEPA equipment."
+        badge={pg.heroBadge || 'Transparent Quotations'}
+        h1={pg.heroTitle || 'Clear, Honest Service Packages with No Hidden Fees'}
+        sub={pg.heroSubtitle || 'Choose the level of cleaning you need. Every package includes verified bonded staff, eco-friendly green supplies, and commercial HEPA equipment.'}
       />
 
       {/* Plans Grid */}
@@ -1943,10 +1781,10 @@ export function PricingPage() {
         {/* Commercial Custom Callout */}
         <div className="mt-12 rounded-3xl bg-navy-900 text-white p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-brand-100">Business & Facility Care</span>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Commercial & Office Cleaning Contracts</h3>
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-100">{pg.commercialBadge || 'Business & Facility Care'}</span>
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">{pg.commercialHeading || 'Commercial & Office Cleaning Contracts'}</h3>
             <p className="mt-2 text-blue-100 text-sm max-w-xl">
-              Flexible daily, weekly, or evening schedules for corporate offices, medical clinics, and retail storefronts. Includes custom scope, itemized invoicing, and dedicated supervisor.
+              {pg.commercialDesc || 'Flexible daily, weekly, or evening schedules for corporate offices, medical clinics, and retail storefronts. Includes custom scope, itemized invoicing, and dedicated supervisor.'}
             </p>
           </div>
           <Link to="/get-a-quote?service=office-cleaning" className="btn btn-primary whitespace-nowrap shadow-lg">
@@ -2021,14 +1859,16 @@ export function PricingPage() {
 // WHY CHOOSE US & GUARANTEE PAGE
 // -------------------------------------------------------------
 export function WhyChooseUsPage() {
-  usePageMeta('Why Choose Us & Our 100% Clean Guarantee', 'Discover our 50-point cleaning checklist, vetted staff protocol, and 24-hour satisfaction guarantee.');
+  const st = useSettings();
+  const pg = st.pagesContent?.whyChooseUsPage || defaultPagesContent.whyChooseUsPage;
+  usePageMeta(`Why Choose Us | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
 
   return (
     <>
       <Hero
-        badge="Our Guarantee"
-        h1="Why Over 1,500 Homes and Offices Trust SparkleClean Pro"
-        sub="We hold ourselves to a standard that leaves nothing to chance. Discover our 50-point cleaning checklist, stringent background vetting, and ironclad 24-hour guarantee."
+        badge={pg.heroBadge || 'Our Guarantee'}
+        h1={pg.heroTitle || 'Why Over 1,500 Homes and Offices Trust SparkleClean Pro'}
+        sub={pg.heroSubtitle || 'We hold ourselves to a standard that leaves nothing to chance. Discover our 50-point cleaning checklist, stringent background vetting, and ironclad 24-hour guarantee.'}
       />
 
       {/* 100% Guarantee Banner */}
@@ -2037,9 +1877,9 @@ export function WhyChooseUsPage() {
           <div className="inline-flex p-4 rounded-full bg-brand text-white mb-4 shadow-lg shadow-brand/20">
             <ShieldCheck size={36} />
           </div>
-          <h2 className="text-3xl font-extrabold text-navy-900">Our 100% Clean Guarantee</h2>
+          <h2 className="text-3xl font-extrabold text-navy-900">{pg.guaranteeHeading || 'Our 100% Clean Guarantee'}</h2>
           <p className="mt-4 text-slate-700 text-base max-w-2xl mx-auto leading-relaxed">
-            If you ever find an area or surface that does not meet our high standards, simply let us know within <strong>24 hours</strong> of your appointment. We will dispatch a senior technician to re-clean that specific area completely free of charge. No debates, no hassle.
+            {pg.guaranteeText || 'If you ever find an area or surface that does not meet our high standards, simply let us know within 24 hours of your appointment. We will dispatch a senior technician to re-clean that specific area completely free of charge. No debates, no hassle.'}
           </p>
         </div>
       </section>
@@ -2047,9 +1887,9 @@ export function WhyChooseUsPage() {
       {/* The 50-Point Checklist */}
       <section className="section">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-brand font-semibold text-sm tracking-wide uppercase">Methodology</span>
-          <h2 className="text-3xl font-extrabold text-navy-900 mt-1">Our 50-Point Room-by-Room Standard</h2>
-          <p className="mt-3 text-slate-600">Every home visit follows our comprehensive inspection framework.</p>
+          <span className="text-brand font-semibold text-sm tracking-wide uppercase">{pg.standardBadge || 'Methodology'}</span>
+          <h2 className="text-3xl font-extrabold text-navy-900 mt-1">{pg.standardHeading || 'Our 50-Point Room-by-Room Standard'}</h2>
+          <p className="mt-3 text-slate-600">{pg.standardSub || 'Every home visit follows our comprehensive inspection framework.'}</p>
         </div>
         <div className="grid gap-8 md:grid-cols-2">
           <div className="card !p-6 border-l-4 border-l-brand">
@@ -2151,11 +1991,11 @@ export function WhyChooseUsPage() {
       {/* CTA Bottom */}
       <section className="bg-navy-900 py-16 text-center text-white">
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
-          <h2 className="text-3xl font-extrabold text-white">Experience the Difference for Yourself</h2>
-          <p className="mt-3 text-blue-100 max-w-xl mx-auto">Book your first cleaning today and enjoy a spotless space backed by our 24-hour guarantee.</p>
+          <h2 className="text-3xl font-extrabold text-white">{pg.ctaHeading || 'Experience the Difference for Yourself'}</h2>
+          <p className="mt-3 text-blue-100 max-w-xl mx-auto">{pg.ctaSub || 'Book your first cleaning today and enjoy a spotless space backed by our 24-hour guarantee.'}</p>
           <div className="mt-8 flex justify-center gap-4">
             <Link to="/book-cleaning" className="btn btn-primary">Book a Cleaning</Link>
-            <Link to="/pricing" className="btn btn-outline">Check Pricing</Link>
+            <Link to="/get-a-quote" className="btn btn-outline">Request a Quote</Link>
           </div>
         </div>
       </section>
@@ -2167,9 +2007,11 @@ export function WhyChooseUsPage() {
 // SERVICES & SERVICE DETAIL
 // -------------------------------------------------------------
 export function Services() {
+  const st = useSettings();
+  const pg = st.pagesContent?.servicesPage || defaultPagesContent.servicesPage;
   const { data, loading } = useApi('/public/services');
   const [cat, setCat] = useState('all');
-  usePageMeta('Cleaning Services | Residential, Commercial & Specialist', 'Browse all professional cleaning services offered by SparkleClean Pro.');
+  usePageMeta(`Cleaning Services | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
 
   const servicesList = (data && data.length > 0) ? data : servicesData;
   const filtered = servicesList.filter((s) => (cat === 'all' ? true : s.category === cat));
@@ -2177,9 +2019,9 @@ export function Services() {
   return (
     <>
       <Hero
-        badge="Professional Services"
-        h1="Our Cleaning Services"
-        sub="Comprehensive residential, commercial, and specialty cleaning backed by our 50-point standard and 100% satisfaction guarantee."
+        badge={pg.heroBadge || 'Full Cleaning Menu'}
+        h1={pg.heroTitle || 'Our Cleaning Services'}
+        sub={pg.heroSubtitle || 'Comprehensive residential, commercial, and specialty cleaning backed by our 50-point standard and 100% satisfaction guarantee.'}
       />
       <div className="section">
         {/* Category Tabs */}
@@ -2366,16 +2208,18 @@ export function ServiceDetail() {
 // SERVICE AREAS & AREA DETAIL
 // -------------------------------------------------------------
 export function Areas() {
+  const st = useSettings();
+  const pg = st.pagesContent?.areasPage || defaultPagesContent.areasPage;
   const { data, loading } = useApi('/public/areas');
   const areasList = (data && data.length > 0) ? data : areasData;
-  usePageMeta('Service Areas | SparkleClean Pro', 'View the metropolitan areas and suburban neighborhoods where we provide cleaning services.');
+  usePageMeta(`Service Areas | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
 
   return (
     <>
       <Hero
-        badge="Local Coverage"
-        h1="Areas We Serve"
-        sub="Punctual, professional residential and commercial cleaning services across key metropolitan districts."
+        badge={pg.heroBadge || 'Local Coverage'}
+        h1={pg.heroTitle || 'Areas We Serve'}
+        sub={pg.heroSubtitle || 'Punctual, professional residential and commercial cleaning services across key metropolitan districts.'}
       />
       <div className="section">
         {loading && !data ? (
@@ -2511,9 +2355,11 @@ export function AreaDetail() {
 // GALLERY PAGE
 // -------------------------------------------------------------
 export function Gallery() {
+  const st = useSettings();
+  const pg = st.pagesContent?.galleryPage || defaultPagesContent.galleryPage;
   const { data, loading } = useApi('/public/gallery');
   const [filter, setFilter] = useState('all');
-  usePageMeta('Project Gallery | Real Cleaning Results', 'Browse photos of our residential, deep clean, and commercial projects.');
+  usePageMeta(`Project Gallery | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
 
   const items = data || [];
   const filtered = filter === 'all' ? items : items.filter((x) => x.serviceSlug === filter);
@@ -2521,9 +2367,9 @@ export function Gallery() {
   return (
     <>
       <Hero
-        badge="Real Work Showcase"
-        h1="Project Gallery"
-        sub="Browse high-resolution photographs from our residential deep cleans, apartment resets, and commercial office contracts."
+        badge={pg.heroBadge || 'Real Work Showcase'}
+        h1={pg.heroTitle || 'Project Gallery'}
+        sub={pg.heroSubtitle || 'Browse high-resolution photographs from our residential deep cleans, apartment resets, and commercial office contracts.'}
       />
       <div className="section">
         {/* Filters */}
@@ -2586,15 +2432,17 @@ export function Gallery() {
 // REVIEWS & TESTIMONIALS PAGE
 // -------------------------------------------------------------
 export function Reviews() {
+  const st = useSettings();
+  const pg = st.pagesContent?.reviewsPage || defaultPagesContent.reviewsPage;
   const { data, loading } = useApi('/public/testimonials');
-  usePageMeta('Client Reviews & Satisfaction Standards | SparkleClean Pro', 'Learn about our client satisfaction standards and read verified customer experiences.');
+  usePageMeta(`Client Reviews | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
 
   return (
     <>
       <Hero
-        badge="Client Feedback"
-        h1="Verified Customer Experiences"
-        sub="Read feedback shared by homeowners and commercial managers who trust SparkleClean Pro with their spaces."
+        badge={pg.heroBadge || 'Client Feedback'}
+        h1={pg.heroTitle || 'Verified Customer Experiences'}
+        sub={pg.heroSubtitle || 'Read feedback shared by homeowners and commercial managers who trust SparkleClean Pro with their spaces.'}
       />
       <div className="section">
         {loading ? (
@@ -2629,9 +2477,9 @@ export function Reviews() {
             <div className="w-14 h-14 rounded-2xl bg-brand-50 text-brand flex items-center justify-center mx-auto mb-4">
               <ShieldCheck size={32} />
             </div>
-            <h2 className="text-2xl font-bold text-navy-900">Our Genuine Feedback Policy</h2>
+            <h2 className="text-2xl font-bold text-navy-900">{pg.policyHeading || 'Our Genuine Feedback Policy'}</h2>
             <p className="mt-3 text-slate-600 text-sm leading-relaxed">
-              We stand for 100% honesty. We never publish fabricated testimonials or unverified third-party ratings. All reviews published here come directly from verified residential and commercial clients who have granted permission to share their experience.
+              {pg.policyText || 'We stand for 100% honesty. We never publish fabricated testimonials or unverified third-party ratings. All reviews published here come directly from verified residential and commercial clients who have granted permission to share their experience.'}
             </p>
             <p className="mt-3 text-xs text-slate-500">
               Have you recently experienced a cleaning by SparkleClean Pro? We welcome your thoughts!
@@ -2664,16 +2512,18 @@ export function Reviews() {
 // BLOG & BLOG POST
 // -------------------------------------------------------------
 export function Blog() {
+  const st = useSettings();
+  const pg = st.pagesContent?.blogPage || defaultPagesContent.blogPage;
   const { data, loading } = useApi('/public/blog');
   const blogList = (data && data.length > 0) ? data : blogData;
-  usePageMeta('Cleaning Tips, Checklists & Guides | SparkleClean Pro', 'Expert advice on deep cleaning, move-out inspections, stain removal, and eco-friendly home care.');
+  usePageMeta(`Cleaning Guides | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
 
   return (
     <>
       <Hero
-        badge="Advice & Checklists"
-        h1="Cleaning Guides & Insights"
-        sub="Practical cleaning tips, landlord checklist guides, and sustainable home care advice from our professional technicians."
+        badge={pg.heroBadge || 'Advice & Checklists'}
+        h1={pg.heroTitle || 'Cleaning Guides & Insights'}
+        sub={pg.heroSubtitle || 'Practical cleaning tips, landlord checklist guides, and sustainable home care advice from our professional technicians.'}
       />
       <div className="section">
         {loading && !data ? (
@@ -2768,27 +2618,25 @@ export function BlogPost() {
 // FAQS PAGE
 // -------------------------------------------------------------
 export function FaqsPage() {
+  const st = useSettings();
+  const pg = st.pagesContent?.faqsPage || defaultPagesContent.faqsPage;
   const { data } = useApi('/public/services');
-  usePageMeta('Frequently Asked Questions | SparkleClean Pro', 'Find answers to common questions regarding booking, cleaning products, cancellations, and guarantees.');
+  usePageMeta(`FAQs | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
 
-  const generalFaqs = [
-    { q: 'How do I book an appointment?', a: 'You can book directly through our online booking page, request a quotation, or call our team. We confirm the appointment and send email/SMS confirmation.' },
-    { q: 'Do I need to supply any equipment or cleaning products?', a: 'No! Our specialists arrive with hospital-grade HEPA vacuum cleaners, microfiber mops, and non-toxic, eco-friendly cleaning formulations.' },
-    { q: 'What is your 24-hour guarantee?', a: 'If you are dissatisfied with any area cleaned, contact us within 24 hours of your appointment and we will send a technician to re-clean that specific spot free of charge.' },
-    { q: 'Are your cleaners bonded and insured?', a: 'Yes. All our cleaners undergo strict criminal background vetting, in-person training, and are fully insured against accidental property damage.' },
-    { q: 'What is your cancellation policy?', a: 'You can reschedule or cancel any appointment with no fee up to 24 hours prior to the scheduled service.' }
-  ];
+  const generalFaqs = Array.isArray(pg.generalFaqs) && pg.generalFaqs.length > 0
+    ? pg.generalFaqs
+    : defaultPagesContent.faqsPage.generalFaqs;
 
   return (
     <>
       <Hero
-        badge="Got Questions?"
-        h1="Frequently Asked Questions"
-        sub="Everything you need to know about our services, safety standards, pricing, and 100% clean guarantee."
+        badge={pg.heroBadge || 'Got Questions?'}
+        h1={pg.heroTitle || 'Frequently Asked Questions'}
+        sub={pg.heroSubtitle || 'Everything you need to know about our services, safety standards, pricing, and 100% clean guarantee.'}
       />
       <div className="section max-w-3xl space-y-12">
         <div>
-          <h2 className="text-2xl font-bold text-navy-900 mb-4">General & Booking Questions</h2>
+          <h2 className="text-2xl font-bold text-navy-900 mb-4">{pg.generalHeading || 'General & Booking Questions'}</h2>
           <Faqs items={generalFaqs} />
         </div>
 
@@ -2809,20 +2657,21 @@ export function FaqsPage() {
 export function Contact() {
   const { data: svcs } = useApi('/public/services');
   const s = useSettings();
-  usePageMeta('Contact SparkleClean Pro', 'Get in touch with our team via phone, WhatsApp, or email to schedule a cleaning or request a custom quote.');
+  const pg = s.pagesContent?.contactPage || defaultPagesContent.contactPage;
+  usePageMeta(`Contact ${s.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
 
   return (
     <>
       <Hero
-        badge="We’re Here to Help"
-        h1="Contact Our Cleaning Team"
-        sub="Call, message on WhatsApp, or send an enquiry. Our local coordinators respond promptly to confirm availability and quotes."
+        badge={pg.heroBadge || 'We’re Here to Help'}
+        h1={pg.heroTitle || 'Contact Our Cleaning Team'}
+        sub={pg.heroSubtitle || 'Call, message on WhatsApp, or send an enquiry. Our local coordinators respond promptly to confirm availability and quotes.'}
       />
       <div className="section grid gap-10 lg:grid-cols-2 items-start">
         <div className="space-y-6">
           <div className="card !p-8">
-            <h2 className="text-2xl font-bold text-navy-900">Direct Contact Information</h2>
-            <p className="text-sm text-slate-600 mt-1 mb-6">Our phone lines and WhatsApp desk are open Monday through Saturday.</p>
+            <h2 className="text-2xl font-bold text-navy-900">{pg.infoHeading || 'Direct Contact Information'}</h2>
+            <p className="text-sm text-slate-600 mt-1 mb-6">{pg.infoSub || 'Our phone lines and WhatsApp desk are open Monday through Saturday.'}</p>
             <ContactLines />
             {s.openingHours && (
               <div className="mt-6 pt-6 border-t border-slate-100">
@@ -2834,17 +2683,17 @@ export function Contact() {
 
           <div className="card !p-6 bg-brand-50 border-brand/20">
             <h3 className="font-bold text-navy-900 text-base mb-2 flex items-center gap-2">
-              <ShieldCheck className="text-brand" size={20} /> Guaranteed Quick Response
+              <ShieldCheck className="text-brand" size={20} /> {pg.responseHeading || 'Guaranteed Quick Response'}
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Enquiries submitted during business hours receive an estimate and time availability within 30 minutes.
+              {pg.responseText || 'Enquiries submitted during business hours receive an estimate and time availability within 30 minutes.'}
             </p>
           </div>
         </div>
 
         <div className="card !p-8 shadow-md">
-          <h2 className="text-2xl font-bold text-navy-900">Send an Enquiry</h2>
-          <p className="text-xs text-slate-500 mt-1 mb-6">Tell us about your space and preferred date</p>
+          <h2 className="text-2xl font-bold text-navy-900">{pg.formHeading || 'Send an Enquiry'}</h2>
+          <p className="text-xs text-slate-500 mt-1 mb-6">{pg.formSub || 'Tell us about your space and preferred date'}</p>
           <EnquiryForm type="contact" services={svcs || []} />
         </div>
       </div>
@@ -2857,15 +2706,16 @@ export function Contact() {
 // -------------------------------------------------------------
 export function FormPage({ type }) {
   const { data: svcs } = useApi('/public/services');
-  const t = type === 'booking'
-    ? ['Book a Cleaning Service', 'Select your desired service, date, and details. We will confirm your time slot promptly.']
-    : ['Request a Free Quote', 'Provide property details and scope. We will prepare an upfront quotation with zero obligation.'];
+  const st = useSettings();
+  const pg = type === 'booking'
+    ? (st.pagesContent?.bookingPage || defaultPagesContent.bookingPage)
+    : (st.pagesContent?.quotePage || defaultPagesContent.quotePage);
 
-  usePageMeta(t[0], t[1]);
+  usePageMeta(pg.heroTitle, pg.heroSubtitle);
 
   return (
     <>
-      <Hero badge={type === 'booking' ? 'Easy Scheduling' : 'No Obligation'} h1={t[0]} sub={t[1]} />
+      <Hero badge={pg.heroBadge || (type === 'booking' ? 'Easy Scheduling' : 'No Obligation')} h1={pg.heroTitle} sub={pg.heroSubtitle} />
       <div className="section max-w-2xl">
         <div className="card !p-8 shadow-lg">
           <EnquiryForm type={type} services={svcs || []} />
@@ -2879,52 +2729,42 @@ export function FormPage({ type }) {
 // PRIVACY POLICY & TERMS PAGES
 // -------------------------------------------------------------
 export function PrivacyPolicyPage() {
-  usePageMeta('Privacy Policy | SparkleClean Pro', 'How SparkleClean Pro protects and respects your personal information.');
+  const st = useSettings();
+  const pg = st.pagesContent?.privacyPage || defaultPagesContent.privacyPage;
+  const sections = Array.isArray(pg.sections) && pg.sections.length > 0 ? pg.sections : defaultPagesContent.privacyPage.sections;
+  usePageMeta(`Privacy Policy | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
 
   return (
     <>
-      <Hero badge="Legal" h1="Privacy Policy" sub="Last Updated: October 2026. How we handle and protect your personal information." />
+      <Hero badge={pg.heroBadge || 'Legal'} h1={pg.heroTitle || 'Privacy Policy'} sub={pg.heroSubtitle} />
       <div className="section max-w-3xl text-slate-700 space-y-6 text-sm leading-relaxed">
-        <h2 className="text-xl font-bold text-navy-900">1. Information We Collect</h2>
-        <p>When you request a quote, book a cleaning, or contact us, we collect basic contact information including your full name, telephone number, email address, physical service address, and specific instructions relating to your property.</p>
-
-        <h2 className="text-xl font-bold text-navy-900">2. How We Use Your Information</h2>
-        <p>We use your information exclusively to: (a) schedule and coordinate cleaning visits; (b) provide accurate pricing estimates; (c) communicate appointment reminders; and (d) process service payments and quality follow-ups.</p>
-
-        <h2 className="text-xl font-bold text-navy-900">3. Non-Disclosure & Data Protection</h2>
-        <p>We never sell, trade, or rent client personal data to third parties. Customer contact details are accessible strictly by authorized scheduling personnel and assigned cleaning staff for the purpose of completing your visit.</p>
-
-        <h2 className="text-xl font-bold text-navy-900">4. Payment Security</h2>
-        <p>Credit card transactions are processed through encrypted, PCI-compliant payment gateways. We do not store raw credit card numbers on our local web servers.</p>
-
-        <h2 className="text-xl font-bold text-navy-900">5. Contact Information</h2>
-        <p>If you have any questions or wish to request data deletion, contact our privacy desk at privacy@sparklecleanpro.com.</p>
+        {sections.map((sec, idx) => (
+          <div key={idx} className="space-y-2">
+            <h2 className="text-xl font-bold text-navy-900">{sec.heading}</h2>
+            <p>{sec.body}</p>
+          </div>
+        ))}
       </div>
     </>
   );
 }
 
 export function TermsConditionsPage() {
-  usePageMeta('Terms & Conditions | SparkleClean Pro', 'Read the service terms, cancellation policies, and guarantee details for SparkleClean Pro.');
+  const st = useSettings();
+  const pg = st.pagesContent?.termsPage || defaultPagesContent.termsPage;
+  const sections = Array.isArray(pg.sections) && pg.sections.length > 0 ? pg.sections : defaultPagesContent.termsPage.sections;
+  usePageMeta(`Terms & Conditions | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
 
   return (
     <>
-      <Hero badge="Service Agreement" h1="Terms and Conditions" sub="Last Updated: October 2026. Standard policies governing our cleaning appointments." />
+      <Hero badge={pg.heroBadge || 'Service Agreement'} h1={pg.heroTitle || 'Terms and Conditions'} sub={pg.heroSubtitle} />
       <div className="section max-w-3xl text-slate-700 space-y-6 text-sm leading-relaxed">
-        <h2 className="text-xl font-bold text-navy-900">1. Service Scope & Quotations</h2>
-        <p>All cleaning appointments are conducted according to the confirmed scope and package selected (Standard Home Clean, Deep Clean, Move-In/Out, or Commercial). Scope adjustments requested on-site will be discussed and agreed upon before work begins.</p>
-
-        <h2 className="text-xl font-bold text-navy-900">2. 24-Hour Satisfaction Guarantee</h2>
-        <p>We take pride in our work. If any surface included in your service scope was not cleaned to your satisfaction, notify our management within 24 hours of service completion, and we will send a technician to re-clean the disputed area at no charge.</p>
-
-        <h2 className="text-xl font-bold text-navy-900">3. Cancellations & Rescheduling</h2>
-        <p>You may reschedule or cancel appointments free of charge up to 24 hours prior to the scheduled start time. Cancellations made with less than 24 hours notice may be subject to a nominal cancellation fee.</p>
-
-        <h2 className="text-xl font-bold text-navy-900">4. Property Access & Utilities</h2>
-        <p>Clients agree to provide safe access to the property at the scheduled appointment time. Working electricity and hot water must be available on-site for equipment operation.</p>
-
-        <h2 className="text-xl font-bold text-navy-900">5. Liability & Breakage</h2>
-        <p>SparkleClean Pro is fully bonded and insured. In the rare event of accidental property damage caused by our staff, notice must be given within 24 hours. Our insurance covers certified claims subject to standard policy conditions.</p>
+        {sections.map((sec, idx) => (
+          <div key={idx} className="space-y-2">
+            <h2 className="text-xl font-bold text-navy-900">{sec.heading}</h2>
+            <p>{sec.body}</p>
+          </div>
+        ))}
       </div>
     </>
   );

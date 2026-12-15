@@ -50,6 +50,10 @@ export default function Layout() {
           ...defaultSettings.aboutContent,
           ...(validApiSettings.aboutContent || {}),
         },
+        pagesContent: {
+          ...defaultSettings.pagesContent,
+          ...(validApiSettings.pagesContent || {}),
+        },
       }
     : defaultSettings;
 

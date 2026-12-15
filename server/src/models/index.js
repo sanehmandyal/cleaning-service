@@ -110,7 +110,7 @@ export const MediaAsset = model('MediaAsset', new Schema({
   filename: { type: String, trim: true },
   section: {
     type: String,
-    enum: ['hero', 'services', 'gallery', 'areas', 'blog', 'about', 'brand', 'banners', 'other'],
+    enum: ['hero', 'services', 'gallery', 'areas', 'blog', 'about', 'brand', 'banners', 'transformations', 'other'],
     default: 'other',
     index: true,
   },
@@ -157,6 +157,10 @@ export const SiteSettings = model('SiteSettings', new Schema({
     default: () => ({}),
   },
   aboutContent: {
+    type: Schema.Types.Mixed,
+    default: () => ({}),
+  },
+  pagesContent: {
     type: Schema.Types.Mixed,
     default: () => ({}),
   },

@@ -22,7 +22,7 @@ import {
 } from '../models/index.js';
 import { requireAuth, signToken, validate, loginSchema, slugify } from '../middleware/index.js';
 import { seoAudit } from '../utils/audit.js';
-import { getSettings, bumpContentVersion } from '../utils/settings.js';
+import { getSettings, bumpContentVersion, deepMergeDefaults } from '../utils/settings.js';
 import {
   isCloudinaryConfigured,
   uploadToCloudinary,
@@ -100,6 +100,23 @@ const resources = {
 function sanitize(key, body, isCreate) {
   const b = { ...body };
   delete b._id; delete b.createdAt; delete b.updatedAt; delete b.__v;
+  for (const field of ['name', 'title', 'summary', 'excerpt', 'priceNote', 'heroImage', 'heroImageAlt', 'image', 'alt', 'caption']) {
+    if (typeof b[field] === 'string') b[field] = b[field].trim();
+  }
+  if (b.sortOrder !== undefined) b.sortOrder = Math.max(0, Number(b.sortOrder) || 0);
+  for (const arrField of ['inclusions', 'suitableFor', 'process', 'relatedServices', 'areas', 'services', 'nearbyAreas', 'secondaryKeywords']) {
+    if (Array.isArray(b[arrField])) {
+      b[arrField] = [...new Set(b[arrField].map((x) => String(x || '').trim()).filter(Boolean))];
+    }
+  }
+  if (Array.isArray(b.faqs)) {
+    b.faqs = b.faqs
+      .filter((f) => f && String(f.q || '').trim() && String(f.a || '').trim())
+      .map((f) => ({ q: String(f.q).trim(), a: String(f.a).trim() }));
+  }
+  if (key === 'gallery' && b.image && !b.alt) {
+    b.alt = b.caption || 'Cleaning project photograph';
+  }
   const cfg = resources[key];
   if (cfg.slugFrom) {
     if (b.slug) b.slug = slugify(b.slug);
@@ -181,7 +198,7 @@ admin.get('/enquiries-export.csv', requireAuth(['admin']), wrap(async (_q, res) 
   res.type('text/csv').send([head.join(','), ...rows.map((r) => head.map((h) => esc(r[h])).join(','))].join('\n'));
 }));
 
-// ---- settings & dynamic homepage/about sections ----
+// ---- settings & dynamic homepage/about/pages sections ----
 admin.get('/settings', wrap(async (_q, res) => res.json(await getSettings())));
 admin.put('/settings', requireAuth(['admin']), wrap(async (q, res) => {
   const b = { ...q.body };
@@ -189,8 +206,11 @@ admin.put('/settings', requireAuth(['admin']), wrap(async (q, res) => {
   const current = await getSettings();
   const merged = {
     ...b,
-    ...(b.homeContent ? { homeContent: { ...(current.homeContent || {}), ...b.homeContent } } : {}),
-    ...(b.aboutContent ? { aboutContent: { ...(current.aboutContent || {}), ...b.aboutContent } } : {}),
+    ...(b.social ? { social: { ...(current.social || {}), ...b.social } } : {}),
+    ...(b.analytics ? { analytics: { ...(current.analytics || {}), ...b.analytics } } : {}),
+    ...(b.homeContent ? { homeContent: deepMergeDefaults(b.homeContent, current.homeContent || {}) } : {}),
+    ...(b.aboutContent ? { aboutContent: deepMergeDefaults(b.aboutContent, current.aboutContent || {}) } : {}),
+    ...(b.pagesContent ? { pagesContent: deepMergeDefaults(b.pagesContent, current.pagesContent || {}) } : {}),
   };
   const updated = await SiteSettings.findOneAndUpdate(
     { key: 'main' },
@@ -234,6 +254,14 @@ const uploadMem = multer({
   fileFilter: (_q, f, cb) => (MIME[f.mimetype] ? cb(null, true) : cb(new Error('Only JPG, PNG, WebP, AVIF, or ICO images allowed'))),
 });
 
+const VALID_MEDIA_SECTIONS = new Set(['hero', 'services', 'gallery', 'areas', 'blog', 'about', 'brand', 'banners', 'transformations', 'other']);
+function normalizeMediaSection(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (s === 'branding') return 'brand';
+  if (s === 'general') return 'other';
+  return VALID_MEDIA_SECTIONS.has(s) ? s : 'other';
+}
+
 async function handleImageUpload(req, { title, alt, section }) {
   if (!req.file) { const e = new Error('No image file received'); e.status = 400; throw e; }
   const useCloud = isCloudinaryConfigured();
@@ -243,7 +271,6 @@ async function handleImageUpload(req, { title, alt, section }) {
   } else {
     const ext = MIME[req.file.mimetype] || '.jpg';
     const local = saveToLocalDisk(req.file.buffer, ext, uploadDir);
-    // Use absolute origin when behind proxy or relative /uploads path
     stored = {
       url: local.url,
       filename: local.filename,
@@ -260,7 +287,7 @@ async function handleImageUpload(req, { title, alt, section }) {
     url: stored.url,
     publicId: stored.publicId,
     filename: stored.filename,
-    section: section || 'other',
+    section: normalizeMediaSection(section),
     provider: stored.provider,
     width: stored.width,
     height: stored.height,
@@ -337,7 +364,7 @@ admin.put('/media/:id', wrap(async (q, res) => {
   const upd = {};
   if (typeof q.body.title === 'string') upd.title = q.body.title.trim().slice(0, 160);
   if (typeof q.body.alt === 'string') upd.alt = q.body.alt.trim().slice(0, 240);
-  if (typeof q.body.section === 'string') upd.section = q.body.section;
+  if (typeof q.body.section === 'string') upd.section = normalizeMediaSection(q.body.section);
   const d = await MediaAsset.findByIdAndUpdate(q.params.id, { $set: upd }, { new: true, runValidators: true });
   if (!d) return res.status(404).json({ error: 'Not found' });
   log(q, 'update', 'media', d._id);

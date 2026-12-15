@@ -7,7 +7,7 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { User, Service, ServiceArea, BlogPost, SiteSettings, GalleryItem } from './models/index.js';
 import { servicesData, areasData, blogData } from './utils/initialData.js';
-import { defaultHomeContent, defaultAboutContent } from './utils/defaultSiteSections.js';
+import { defaultHomeContent, defaultAboutContent, defaultPagesContent } from './utils/defaultSiteSections.js';
 
 await mongoose.connect(process.env.MONGODB_URI);
 console.log('Updating database with full site content and admin credentials...');
@@ -57,6 +57,7 @@ await SiteSettings.updateOne(
       },
       homeContent: defaultHomeContent,
       aboutContent: defaultAboutContent,
+      pagesContent: defaultPagesContent,
     },
     $inc: { contentVersion: 1 },
   },

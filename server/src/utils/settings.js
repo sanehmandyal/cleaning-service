@@ -1,14 +1,18 @@
 import { SiteSettings } from '../models/index.js';
-import { defaultHomeContent, defaultAboutContent } from './defaultSiteSections.js';
+import { defaultHomeContent, defaultAboutContent, defaultPagesContent } from './defaultSiteSections.js';
 
-function mergeDefaults(target = {}, defaults = {}) {
+export function deepMergeDefaults(target = {}, defaults = {}) {
   const out = { ...defaults, ...(target || {}) };
   for (const key of Object.keys(defaults)) {
     const dv = defaults[key];
     const tv = target?.[key];
     if (dv && typeof dv === 'object' && !Array.isArray(dv)) {
-      out[key] = mergeDefaults(tv && typeof tv === 'object' ? tv : {}, dv);
-    } else if (tv === undefined || tv === null || (typeof tv === 'string' && tv.trim() === '' && key.endsWith('Image'))) {
+      out[key] = deepMergeDefaults(tv && typeof tv === 'object' ? tv : {}, dv);
+    } else if (
+      tv === undefined ||
+      tv === null ||
+      (typeof tv === 'string' && tv.trim() === '' && key.toLowerCase().endsWith('image'))
+    ) {
       out[key] = dv;
     }
   }
@@ -22,6 +26,7 @@ export async function getSettings() {
       key: 'main',
       homeContent: defaultHomeContent,
       aboutContent: defaultAboutContent,
+      pagesContent: defaultPagesContent,
     });
     return s;
   }
@@ -49,30 +54,25 @@ export async function getSettings() {
     dirty = true;
   }
 
-  if (!s.homeContent || !s.homeContent.heroTitle || !Array.isArray(s.homeContent.transformations)) {
-    s.homeContent = mergeDefaults(s.homeContent || {}, defaultHomeContent);
+  const mergedHome = deepMergeDefaults(s.homeContent || {}, defaultHomeContent);
+  if (JSON.stringify(mergedHome) !== JSON.stringify(s.homeContent)) {
+    s.homeContent = mergedHome;
     s.markModified('homeContent');
     dirty = true;
-  } else {
-    const mergedHome = mergeDefaults(s.homeContent, defaultHomeContent);
-    if (JSON.stringify(mergedHome) !== JSON.stringify(s.homeContent)) {
-      s.homeContent = mergedHome;
-      s.markModified('homeContent');
-      dirty = true;
-    }
   }
 
-  if (!s.aboutContent || !s.aboutContent.teamImage) {
-    s.aboutContent = mergeDefaults(s.aboutContent || {}, defaultAboutContent);
+  const mergedAbout = deepMergeDefaults(s.aboutContent || {}, defaultAboutContent);
+  if (JSON.stringify(mergedAbout) !== JSON.stringify(s.aboutContent)) {
+    s.aboutContent = mergedAbout;
     s.markModified('aboutContent');
     dirty = true;
-  } else {
-    const mergedAbout = mergeDefaults(s.aboutContent, defaultAboutContent);
-    if (JSON.stringify(mergedAbout) !== JSON.stringify(s.aboutContent)) {
-      s.aboutContent = mergedAbout;
-      s.markModified('aboutContent');
-      dirty = true;
-    }
+  }
+
+  const mergedPages = deepMergeDefaults(s.pagesContent || {}, defaultPagesContent);
+  if (JSON.stringify(mergedPages) !== JSON.stringify(s.pagesContent)) {
+    s.pagesContent = mergedPages;
+    s.markModified('pagesContent');
+    dirty = true;
   }
 
   if (!s.favicon) { s.favicon = s.logo || '/images/logo.svg'; dirty = true; }
