@@ -90,7 +90,7 @@ export default function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b border-teal-100/80 bg-white/75 backdrop-blur-xl shadow-sm">
+      <header className="sticky top-0 z-40 border-b border-blue-100/80 bg-white/80 backdrop-blur-xl shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5 shrink-0" onClick={() => setOpen(false)}>
             <img src={logoSrc} alt={st.logoAlt || st.businessName || 'Ritesh Cleaning Service'} className="h-11 w-11 sm:h-12 sm:w-12 rounded-full object-contain shrink-0" />
@@ -98,7 +98,7 @@ export default function Layout() {
               <span className="block text-sm sm:text-lg font-extrabold tracking-tight text-navy-900">
                 Ritesh <span className="text-brand">Cleaning Service</span>
               </span>
-              <span className="hidden sm:block text-[10px] font-bold uppercase tracking-[0.14em] text-teal-700">
+              <span className="hidden sm:block text-[10px] font-bold uppercase tracking-[0.14em] text-leaf-600">
                 Clean Home... Happy Home...
               </span>
             </div>
@@ -128,7 +128,7 @@ export default function Layout() {
           </button>
         </div>
         {open && (
-          <nav aria-label="Mobile" className="border-t border-teal-100 bg-white/95 backdrop-blur-xl px-4 pb-4 md:hidden">
+          <nav aria-label="Mobile" className="border-t border-blue-100 bg-white/95 backdrop-blur-xl px-4 pb-4 md:hidden">
             {nav.map(([to, l]) => (
               <NavLink
                 key={to}
@@ -151,23 +151,23 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className={`bg-gradient-to-br from-navy-950 via-navy-900 to-teal-950 text-slate-300 ${(st.phone || st.whatsapp) ? 'pb-24 md:pb-0' : ''}`}>
+      <footer className={`bg-gradient-to-br from-navy-950 via-navy-900 to-blue-950 text-slate-300 ${(st.phone || st.whatsapp) ? 'pb-24 md:pb-0' : ''}`}>
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
               <img src={logoSrc} alt={st.logoAlt || st.businessName} className="h-14 w-14 rounded-full object-contain shadow-sm shrink-0" />
               <div className="leading-tight">
                 <span className="block text-base sm:text-lg font-extrabold tracking-tight text-white">
-                  Ritesh <span className="text-teal-300">Cleaning Service</span>
+                  Ritesh <span className="text-sky-300">Cleaning Service</span>
                 </span>
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-teal-200/80">
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-leaf-500">
                   Clean Home... Happy Home...
                 </span>
               </div>
             </div>
             <p className="text-sm text-slate-300/90 leading-relaxed">{st.footerDescription || st.businessDescription || st.tagline}</p>
             {st.footerBadge && (
-              <div className="flex items-center gap-2 text-xs font-medium text-emerald-300 bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1.5 rounded-full w-fit">
+              <div className="flex items-center gap-2 text-xs font-medium text-lime-300 bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1.5 rounded-full w-fit">
                 <ShieldCheck size={14} /> {st.footerBadge}
               </div>
             )}
@@ -185,7 +185,7 @@ export default function Layout() {
                 ['/admin/login', 'Admin Sign In'],
               ].map(([to, l]) => (
                 <li key={to}>
-                  <Link className="hover:text-teal-300 transition-colors" to={to}>
+                  <Link className="hover:text-sky-300 transition-colors" to={to}>
                     {l}
                   </Link>
                 </li>
@@ -195,20 +195,20 @@ export default function Layout() {
           <div>
             <p className="font-semibold text-white tracking-wide uppercase text-xs">Tricity Locations</p>
             <ul className="mt-4 space-y-2.5 text-sm">
-              <li><Link className="hover:text-teal-300 transition-colors" to="/locations/chandigarh">Cleaning in Chandigarh</Link></li>
-              <li><Link className="hover:text-teal-300 transition-colors" to="/locations/mohali">Cleaning in Mohali</Link></li>
-              <li><Link className="hover:text-teal-300 transition-colors" to="/locations/zirakpur">Cleaning in Zirakpur</Link></li>
-              <li><Link className="hover:text-teal-300 transition-colors" to="/locations/kharar">Cleaning in Kharar</Link></li>
-              <li><Link className="hover:text-teal-300 transition-colors" to="/locations/derabassi">Cleaning in Derabassi</Link></li>
+              <li><Link className="hover:text-sky-300 transition-colors" to="/locations/chandigarh">Cleaning in Chandigarh</Link></li>
+              <li><Link className="hover:text-sky-300 transition-colors" to="/locations/mohali">Cleaning in Mohali</Link></li>
+              <li><Link className="hover:text-sky-300 transition-colors" to="/locations/zirakpur">Cleaning in Zirakpur</Link></li>
+              <li><Link className="hover:text-sky-300 transition-colors" to="/locations/kharar">Cleaning in Kharar</Link></li>
+              <li><Link className="hover:text-sky-300 transition-colors" to="/locations/derabassi">Cleaning in Derabassi</Link></li>
             </ul>
-            {st.serviceLocationsNote && <p className="mt-4 text-xs text-teal-200/80 leading-relaxed">{st.serviceLocationsNote}</p>}
+            {st.serviceLocationsNote && <p className="mt-4 text-xs text-sky-200/80 leading-relaxed">{st.serviceLocationsNote}</p>}
           </div>
           <div>
             <p className="font-semibold text-white tracking-wide uppercase text-xs">Contact & Location</p>
             <ul className="mt-4 space-y-3 text-sm">
               {st.phone && (
                 <li className="flex items-center gap-2.5">
-                  <Phone size={15} className="text-teal-300 shrink-0" />
+                  <Phone size={15} className="text-sky-300 shrink-0" />
                   <a className="hover:text-white font-semibold" href={`tel:${st.phone}`}>
                     {st.phone}
                   </a>
@@ -216,7 +216,7 @@ export default function Layout() {
               )}
               {st.email && (
                 <li className="flex items-center gap-2.5">
-                  <Mail size={15} className="text-teal-300 shrink-0" />
+                  <Mail size={15} className="text-sky-300 shrink-0" />
                   <a className="hover:text-white break-all" href={`mailto:${st.email}`}>
                     {st.email}
                   </a>
@@ -224,13 +224,13 @@ export default function Layout() {
               )}
               {st.addressLine && (
                 <li className="flex items-start gap-2.5">
-                  <MapPin size={15} className="text-teal-300 shrink-0 mt-0.5" />
+                  <MapPin size={15} className="text-sky-300 shrink-0 mt-0.5" />
                   <span className="text-slate-300">{st.addressLine}</span>
                 </li>
               )}
               {st.openingHours && (
                 <li className="flex items-start gap-2.5">
-                  <Clock size={15} className="text-teal-300 shrink-0 mt-0.5" />
+                  <Clock size={15} className="text-sky-300 shrink-0 mt-0.5" />
                   <span className="text-slate-300">{st.openingHours}</span>
                 </li>
               )}
@@ -260,7 +260,7 @@ export default function Layout() {
       </footer>
 
       {(st.phone || st.whatsapp) && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-teal-200/80 bg-white/85 backdrop-blur-xl px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(6,44,48,0.08)] md:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-blue-200/80 bg-white/85 backdrop-blur-xl px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,44,106,0.08)] md:hidden">
           {st.phone && (
             <a href={`tel:${st.phone}`} onClick={() => track('call_click')} className="btn btn-primary flex-1">
               <Phone size={16} /> Call {st.phone}
