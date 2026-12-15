@@ -65,7 +65,7 @@ export default function Layout() {
 
   // Dynamically sync Favicon from admin settings across all devices
   useEffect(() => {
-    const fav = resolveImageUrl(st.favicon || st.logo || '/images/logo.svg');
+    const fav = resolveImageUrl(st.favicon || st.logo || '/images/ritesh-logo.svg');
     if (!fav) return;
     let link = document.querySelector("link[rel~='icon']");
     if (!link) {
@@ -77,7 +77,7 @@ export default function Layout() {
   }, [st.favicon, st.logo]);
 
   const track = (name) => window.gtag?.('event', name);
-  const logoSrc = resolveImageUrl(st.logo || '/images/logo.svg');
+  const logoSrc = resolveImageUrl(st.logo === '/images/logo.svg' || !st.logo ? '/images/ritesh-logo.svg' : st.logo);
 
   return (
     <SettingsCtx.Provider value={st}>
