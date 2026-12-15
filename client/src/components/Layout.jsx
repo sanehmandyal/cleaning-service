@@ -11,20 +11,26 @@ export const useSettings = () => useContext(SettingsCtx);
 const nav = [
   ['/', 'Home'],
   ['/services', 'Services'],
+  ['/locations', 'Locations'],
   ['/why-choose-us', 'Why Us'],
-  ['/service-areas', 'Areas'],
   ['/blog', 'Blog'],
   ['/about', 'About'],
   ['/contact', 'Contact'],
   ['/admin', 'Admin'],
 ];
-const waLink = (n) => `https://wa.me/${String(n).replace(/\D/g, '')}`;
+
+const waLink = (n) => {
+  const digits = String(n || '').replace(/\D/g, '');
+  if (!digits) return 'https://wa.me/918264495171';
+  return digits.length === 10 ? `https://wa.me/91${digits}` : `https://wa.me/${digits}`;
+};
 
 export default function Layout() {
   const { data: s } = useApi('/public/settings');
   const [open, setOpen] = useState(false);
 
-  const validApiSettings = s && s.businessName && !s.businessName.includes('placeholder') ? s : null;
+  const validApiSettings =
+    s && s.businessName && !s.businessName.includes('placeholder') && s.businessName !== 'SparkleClean Pro' ? s : null;
   const st = validApiSettings
     ? {
         ...defaultSettings,
@@ -75,11 +81,13 @@ export default function Layout() {
 
   return (
     <SettingsCtx.Provider value={st}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">
+        Skip to content
+      </a>
+      <header className="sticky top-0 z-40 border-b border-teal-100/80 bg-white/75 backdrop-blur-xl shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
-            <img src={logoSrc} alt={st.logoAlt || st.businessName || 'SparkleClean Pro'} className="h-9 w-auto max-w-[180px] object-contain" />
+            <img src={logoSrc} alt={st.logoAlt || st.businessName || 'Ritesh Cleaning Service'} className="h-9 w-auto max-w-[210px] object-contain" />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-5 lg:gap-6 md:flex">
             {nav.map(([to, l]) => (
@@ -92,14 +100,21 @@ export default function Layout() {
                 {l}
               </NavLink>
             ))}
-            <Link to="/book-cleaning" className="btn btn-primary !py-2 !px-4 text-xs whitespace-nowrap">Book a Cleaning</Link>
+            <Link to="/book-cleaning" className="btn btn-primary !py-2 !px-4 text-xs whitespace-nowrap">
+              Book a Cleaning
+            </Link>
           </nav>
-          <button className="md:hidden rounded-lg p-2 min-h-[44px] min-w-[44px]" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>
+          <button
+            className="md:hidden rounded-lg p-2 min-h-[44px] min-w-[44px]"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
             {open ? <X /> : <Menu />}
           </button>
         </div>
         {open && (
-          <nav aria-label="Mobile" className="border-t border-slate-200 bg-white px-4 pb-4 md:hidden">
+          <nav aria-label="Mobile" className="border-t border-teal-100 bg-white/95 backdrop-blur-xl px-4 pb-4 md:hidden">
             {nav.map(([to, l]) => (
               <NavLink
                 key={to}
@@ -111,102 +126,129 @@ export default function Layout() {
                 {l}
               </NavLink>
             ))}
-            <Link to="/book-cleaning" onClick={() => setOpen(false)} className="btn btn-primary mt-2 w-full">Book a Cleaning</Link>
+            <Link to="/book-cleaning" onClick={() => setOpen(false)} className="btn btn-primary mt-2 w-full">
+              Book a Cleaning
+            </Link>
           </nav>
         )}
       </header>
 
-      <main id="main"><Outlet /></main>
+      <main id="main">
+        <Outlet />
+      </main>
 
-      <footer className={`bg-navy-900 text-slate-300 ${(st.phone || st.whatsapp) ? 'pb-24 md:pb-0' : ''}`}>
+      <footer className={`bg-gradient-to-br from-navy-950 via-navy-900 to-teal-950 text-slate-300 ${(st.phone || st.whatsapp) ? 'pb-24 md:pb-0' : ''}`}>
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <img src={logoSrc} alt={st.logoAlt || st.businessName} className="h-9 w-auto max-w-[180px] object-contain brightness-0 invert" />
+              <img src={logoSrc} alt={st.logoAlt || st.businessName} className="h-9 w-auto max-w-[210px] object-contain brightness-0 invert" />
             </div>
-            <p className="text-sm text-slate-400 leading-relaxed">{st.footerDescription || st.businessDescription || st.tagline}</p>
+            <p className="text-sm text-slate-300/90 leading-relaxed">{st.footerDescription || st.businessDescription || st.tagline}</p>
             {st.footerBadge && (
-              <div className="flex items-center gap-2 text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full w-fit">
+              <div className="flex items-center gap-2 text-xs font-medium text-emerald-300 bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1.5 rounded-full w-fit">
                 <ShieldCheck size={14} /> {st.footerBadge}
               </div>
             )}
           </div>
           <div>
-            <p className="font-semibold text-white tracking-wide uppercase text-xs">Company</p>
+            <p className="font-semibold text-white tracking-wide uppercase text-xs">Quick Links</p>
             <ul className="mt-4 space-y-2.5 text-sm">
               {[
                 ['/about', 'About Us'],
-                ['/why-choose-us', 'Why Choose Us & Guarantee'],
+                ['/services', 'All Cleaning Services'],
+                ['/why-choose-us', 'Why Choose Us'],
                 ['/faqs', 'FAQs'],
                 ['/blog', 'Cleaning Blog'],
-                ['/contact', 'Contact Us'],
-                ['/admin', 'Admin Portal'],
+                ['/contact', 'Contact & Map'],
                 ['/admin/login', 'Admin Sign In'],
               ].map(([to, l]) => (
                 <li key={to}>
-                  <Link className="hover:text-white transition-colors" to={to}>{l}</Link>
+                  <Link className="hover:text-teal-300 transition-colors" to={to}>
+                    {l}
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
           <div>
-            <p className="font-semibold text-white tracking-wide uppercase text-xs">Services & Areas</p>
+            <p className="font-semibold text-white tracking-wide uppercase text-xs">Tricity Locations</p>
             <ul className="mt-4 space-y-2.5 text-sm">
-              <li><Link className="hover:text-white transition-colors" to="/services">All Cleaning Services</Link></li>
-              <li><Link className="hover:text-white transition-colors" to="/service-areas">Service Areas We Cover</Link></li>
-              <li><Link className="hover:text-white transition-colors" to="/book-cleaning">Book a Cleaning Online</Link></li>
-              <li><Link className="hover:text-white transition-colors" to="/get-a-quote">Request a Free Quote</Link></li>
+              <li><Link className="hover:text-teal-300 transition-colors" to="/locations/chandigarh">Cleaning in Chandigarh</Link></li>
+              <li><Link className="hover:text-teal-300 transition-colors" to="/locations/mohali">Cleaning in Mohali</Link></li>
+              <li><Link className="hover:text-teal-300 transition-colors" to="/locations/zirakpur">Cleaning in Zirakpur</Link></li>
+              <li><Link className="hover:text-teal-300 transition-colors" to="/locations/kharar">Cleaning in Kharar</Link></li>
+              <li><Link className="hover:text-teal-300 transition-colors" to="/locations/derabassi">Cleaning in Derabassi</Link></li>
             </ul>
-            {st.serviceLocationsNote && (
-              <p className="mt-4 text-xs text-slate-400 leading-relaxed">{st.serviceLocationsNote}</p>
-            )}
+            {st.serviceLocationsNote && <p className="mt-4 text-xs text-teal-200/80 leading-relaxed">{st.serviceLocationsNote}</p>}
           </div>
           <div>
-            <p className="font-semibold text-white tracking-wide uppercase text-xs">Contact & Hours</p>
+            <p className="font-semibold text-white tracking-wide uppercase text-xs">Contact & Location</p>
             <ul className="mt-4 space-y-3 text-sm">
               {st.phone && (
                 <li className="flex items-center gap-2.5">
-                  <Phone size={15} className="text-brand shrink-0" />
-                  <a className="hover:text-white font-medium" href={`tel:${st.phone}`}>{st.phone}</a>
+                  <Phone size={15} className="text-teal-300 shrink-0" />
+                  <a className="hover:text-white font-semibold" href={`tel:${st.phone}`}>
+                    {st.phone}
+                  </a>
                 </li>
               )}
               {st.email && (
                 <li className="flex items-center gap-2.5">
-                  <Mail size={15} className="text-brand shrink-0" />
-                  <a className="hover:text-white break-all" href={`mailto:${st.email}`}>{st.email}</a>
+                  <Mail size={15} className="text-teal-300 shrink-0" />
+                  <a className="hover:text-white break-all" href={`mailto:${st.email}`}>
+                    {st.email}
+                  </a>
                 </li>
               )}
               {st.addressLine && (
                 <li className="flex items-start gap-2.5">
-                  <MapPin size={15} className="text-brand shrink-0 mt-0.5" />
-                  <span className="text-slate-400">{st.addressLine}</span>
+                  <MapPin size={15} className="text-teal-300 shrink-0 mt-0.5" />
+                  <span className="text-slate-300">{st.addressLine}</span>
                 </li>
               )}
               {st.openingHours && (
                 <li className="flex items-start gap-2.5">
-                  <Clock size={15} className="text-brand shrink-0 mt-0.5" />
-                  <span className="text-slate-400">{st.openingHours}</span>
+                  <Clock size={15} className="text-teal-300 shrink-0 mt-0.5" />
+                  <span className="text-slate-300">{st.openingHours}</span>
                 </li>
               )}
             </ul>
           </div>
         </div>
-        <div className="border-t border-white/10 px-4 py-6 text-center text-xs text-slate-400 sm:px-6 flex flex-col sm:flex-row flex-wrap items-center justify-between max-w-6xl mx-auto gap-3">
+        <div className="border-t border-white/10 px-4 py-6 text-center text-xs text-slate-300/80 sm:px-6 flex flex-col sm:flex-row flex-wrap items-center justify-between max-w-6xl mx-auto gap-3">
           <span>{st.copyrightText || `© ${new Date().getFullYear()} ${st.businessName}. All rights reserved.`}</span>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link to="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link>
+            <Link to="/privacy-policy" className="hover:text-white transition-colors">
+              Privacy Policy
+            </Link>
             <span>·</span>
-            <Link to="/terms-and-conditions" className="hover:text-white transition-colors">Terms of Service</Link>
+            <Link to="/terms-and-conditions" className="hover:text-white transition-colors">
+              Terms of Service
+            </Link>
             <span>·</span>
-            <Link to="/admin" className="hover:text-white transition-colors">Admin</Link>
+            <a href="/sitemap.xml" className="hover:text-white transition-colors">
+              Sitemap
+            </a>
+            <span>·</span>
+            <Link to="/admin" className="hover:text-white transition-colors">
+              Admin
+            </Link>
           </div>
         </div>
       </footer>
 
       {(st.phone || st.whatsapp) && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-slate-200 bg-white/95 backdrop-blur px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] md:hidden">
-          {st.phone && <a href={`tel:${st.phone}`} onClick={() => track('call_click')} className="btn btn-primary flex-1"><Phone size={16} /> Call</a>}
-          {st.whatsapp && <a href={waLink(st.whatsapp)} onClick={() => track('whatsapp_click')} target="_blank" rel="noopener noreferrer" className="btn btn-ghost flex-1"><MessageCircle size={16} /> WhatsApp</a>}
+        <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-teal-200/80 bg-white/85 backdrop-blur-xl px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(6,44,48,0.08)] md:hidden">
+          {st.phone && (
+            <a href={`tel:${st.phone}`} onClick={() => track('call_click')} className="btn btn-primary flex-1">
+              <Phone size={16} /> Call {st.phone}
+            </a>
+          )}
+          {st.whatsapp && (
+            <a href={waLink(st.whatsapp)} onClick={() => track('whatsapp_click')} target="_blank" rel="noopener noreferrer" className="btn btn-ghost flex-1">
+              <MessageCircle size={16} /> WhatsApp
+            </a>
+          )}
         </div>
       )}
     </SettingsCtx.Provider>

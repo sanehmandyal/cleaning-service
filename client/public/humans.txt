@@ -1,0 +1,9 @@
+/* TEAM */
+Business: Ritesh Cleaning Service
+Location: Pushpa Complex, Sector 49B, House No. 1161, Chandigarh
+Service Area: Chandigarh, Mohali, Zirakpur, Kharar, Derabassi
+Phone: +91 8264495171
+
+/* SITE */
+Standards: HTML5, CSS3, React, Express, MongoDB
+SEO: Technical SEO, Local SEO, AEO, GEO, JSON-LD, llms.txt

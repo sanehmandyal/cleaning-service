@@ -19,6 +19,8 @@ export function deepMergeDefaults(target = {}, defaults = {}) {
   return out;
 }
 
+const DEFAULT_MAP_EMBED = 'https://maps.google.com/maps?q=Pushpa%20Complex%20Sector%2049B%20Chandigarh%20160047&t=&z=15&ie=UTF8&iwloc=&output=embed';
+
 export async function getSettings() {
   let s = await SiteSettings.findOne({ key: 'main' });
   if (!s) {
@@ -32,25 +34,36 @@ export async function getSettings() {
   }
 
   let dirty = false;
-  if (!s.businessName || s.businessName.includes('placeholder')) {
-    s.businessName = 'SparkleClean Pro';
-    s.tagline = 'Premium Residential & Commercial Cleaning Services';
-    s.phone = '+1 (800) 555-0199';
-    s.whatsapp = '+18005550199';
-    s.email = 'contact@sparklecleanpro.com';
-    s.addressLine = 'Greater Metropolitan Area & Surrounding Suburbs';
-    s.openingHours = 'Mon - Sat: 7:30 AM - 7:00 PM | Sun: 9:00 AM - 4:00 PM';
+  if (!s.businessName || s.businessName.includes('placeholder') || s.businessName === 'SparkleClean Pro') {
+    s.businessName = 'Ritesh Cleaning Service';
+    s.tagline = 'Trusted Cleaning Services in Chandigarh, Mohali, Zirakpur, Kharar & Derabassi';
+    s.businessDescription = 'Ritesh Cleaning Service provides professional glass cleaning, silicone repair & sealing, mechanized water tank cleaning, home deep cleaning, and commercial office care across Chandigarh Tricity.';
+    s.phone = '8264495171';
+    s.whatsapp = '+918264495171';
+    s.email = 'contact@riteshcleaning.in';
+    s.addressLine = 'Pushpa Complex, Sector 49B, House No. 1161, Chandigarh';
+    s.serviceLocationsNote = 'Serving Chandigarh, Mohali, Zirakpur, Kharar & Derabassi';
+    s.openingHours = 'Mon - Sun: 7:30 AM - 8:00 PM';
+    s.mapEmbedUrl = DEFAULT_MAP_EMBED;
     s.logo = '/images/logo.svg';
+    s.logoAlt = 'Ritesh Cleaning Service logo';
     s.favicon = '/images/logo.svg';
+    s.footerDescription = 'Professional residential, commercial, glass cleaning & sealing, and water tank cleaning specialists serving Chandigarh, Mohali, Zirakpur, Kharar & Derabassi.';
+    s.footerBadge = 'Verified Local Service · Sector 49B, Chandigarh';
     s.defaultOgImage = '/images/hero-home.jpg';
-    s.homeMetaTitle = 'SparkleClean Pro | Trusted Home & Commercial Cleaning Services';
-    s.homeMetaDescription = 'Top-rated, bonded & insured cleaning professionals. Residential, deep cleaning, move-in/out, and commercial cleaning with our 100% satisfaction guarantee.';
-    s.social = {
-      facebook: 'https://facebook.com',
-      instagram: 'https://instagram.com',
-      linkedin: 'https://linkedin.com',
-      googleBusiness: 'https://maps.google.com',
-    };
+    s.homeMetaTitle = 'Ritesh Cleaning Service | Best Cleaning Services in Chandigarh Tricity';
+    s.homeMetaDescription = 'Trusted cleaning services in Chandigarh, Mohali, Zirakpur, Kharar & Derabassi. Glass cleaning, silicone sealing, water tank, home & office cleaning. Call 8264495171.';
+    s.homeContent = defaultHomeContent;
+    s.aboutContent = defaultAboutContent;
+    s.pagesContent = defaultPagesContent;
+    s.markModified('homeContent');
+    s.markModified('aboutContent');
+    s.markModified('pagesContent');
+    dirty = true;
+  }
+
+  if (!s.mapEmbedUrl) {
+    s.mapEmbedUrl = DEFAULT_MAP_EMBED;
     dirty = true;
   }
 

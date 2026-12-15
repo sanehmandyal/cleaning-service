@@ -42,32 +42,32 @@ import { Loading, Missing, Breadcrumbs, Faqs, Checklist, Paragraphs, Img, SmartI
 import { servicesData, areasData, blogData, defaultHomeContent, defaultAboutContent, defaultPagesContent } from '../data.js';
 
 export const Hero = ({ h1, sub, badge, bgImage, bgAlt, objectPosition = 'center 25%', children }) => (
-  <section className="relative overflow-hidden bg-gradient-to-br from-navy-900 via-navy-800 to-brand text-white py-14 sm:py-20">
+  <section className="relative overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-teal-800 text-white py-14 sm:py-20">
     {bgImage ? (
       <>
         <SmartImage
           src={bgImage}
-          alt={bgAlt || h1 || 'Professional cleaning service team'}
+          alt={bgAlt || h1 || 'Ritesh Cleaning Service team in Chandigarh Tricity'}
           eager
           w={1920}
           h={1200}
           objectPosition={objectPosition}
           className="absolute inset-0 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy-900/90 via-navy-900/80 to-navy-900/55" />
+        <div className="absolute inset-0 bg-gradient-to-r from-navy-950/90 via-navy-900/80 to-teal-900/55" />
       </>
     ) : (
-      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
+      <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#5eead4_1px,transparent_1px)] [background-size:18px_18px]" />
     )}
     <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
       {badge && (
-        <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-blue-100 backdrop-blur-md mb-4 border border-white/20">
-          <Sparkles size={14} className="text-amber-300" />
+        <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-teal-100 backdrop-blur-xl mb-4 border border-white/25 shadow-sm">
+          <Sparkles size={14} className="text-emerald-300" />
           <span>{badge}</span>
         </div>
       )}
       <h1 className="max-w-3xl text-3xl font-extrabold text-white sm:text-4xl md:text-5xl tracking-tight leading-tight drop-shadow-sm">{h1}</h1>
-      {sub && <p className="mt-4 max-w-2xl text-base text-blue-50 sm:text-lg leading-relaxed">{sub}</p>}
+      {sub && <p className="mt-4 max-w-2xl text-base text-cyan-50 sm:text-lg leading-relaxed">{sub}</p>}
       {children}
     </div>
   </section>
@@ -75,17 +75,58 @@ export const Hero = ({ h1, sub, badge, bgImage, bgAlt, objectPosition = 'center 
 
 export const Ctas = ({ primaryText = 'Book a Cleaning', primaryLink = '/book-cleaning', secondaryText = 'Get a Free Quote', secondaryLink = '/get-a-quote' }) => (
   <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-    <Link to={primaryLink} className="btn btn-primary shadow-lg shadow-brand/30">
+    <Link to={primaryLink} className="btn btn-primary">
       {primaryText} <ArrowRight size={16} />
     </Link>
-    <Link to="/pricing" className="btn btn-outline bg-navy-900/30 backdrop-blur-sm">
-      View Pricing & Packages
+    <Link to="/locations" className="btn btn-outline">
+      Explore Tricity Locations
     </Link>
-    <Link to={secondaryLink} className="btn bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-sm">
+    <Link to={secondaryLink} className="btn bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-xl">
       {secondaryText}
     </Link>
   </div>
 );
+
+export function LocationMapCard() {
+  const s = useSettings();
+  const embedUrl =
+    s.mapEmbedUrl ||
+    'https://maps.google.com/maps?q=Pushpa%20Complex%20Sector%2049B%20Chandigarh%20160047&t=&z=15&ie=UTF8&iwloc=&output=embed';
+  const directionsUrl =
+    'https://www.google.com/maps/search/?api=1&query=Pushpa+Complex+Sector+49B+House+1161+Chandigarh';
+
+  return (
+    <div className="glass-surface overflow-hidden border border-teal-200/80">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-teal-100 bg-gradient-to-r from-brand-50/90 to-ocean-50/90 px-5 py-4">
+        <div className="flex items-start gap-2.5">
+          <MapPin className="text-brand shrink-0 mt-0.5" size={20} />
+          <div>
+            <p className="text-sm font-bold text-navy-900">{s.businessName || 'Ritesh Cleaning Service'}</p>
+            <p className="text-xs text-slate-600">{s.addressLine || 'Pushpa Complex, Sector 49B, House No. 1161, Chandigarh'}</p>
+          </div>
+        </div>
+        <a
+          href={directionsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-primary !py-2 !px-3.5 text-xs"
+        >
+          Open Live Map & Directions
+        </a>
+      </div>
+      <div className="aspect-[16/9] sm:aspect-[21/9] w-full bg-teal-50">
+        <iframe
+          title="Ritesh Cleaning Service Location — Pushpa Complex, Sector 49B, House No. 1161, Chandigarh"
+          src={embedUrl}
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          className="h-full w-full border-0"
+          allowFullScreen
+        />
+      </div>
+    </div>
+  );
+}
 
 // -------------------------------------------------------------
 // SECTION 1: INTERACTIVE PRICE CALCULATOR
@@ -381,8 +422,8 @@ export function BeforeAfterShowcase() {
                   h={875}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute top-3 left-3 sm:top-4 sm:left-4 bg-navy-900/90 text-white text-[11px] sm:text-xs font-bold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg backdrop-blur-md">
-                  AFTER · SparkleClean Standard
+                <div className="absolute top-3 left-3 sm:top-4 sm:left-4 bg-navy-900/85 text-teal-100 text-[11px] sm:text-xs font-bold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg backdrop-blur-md border border-white/15">
+                  AFTER · Ritesh Cleaning Standard
                 </div>
                 <div className="hidden sm:flex absolute bottom-3 left-3 right-3 bg-white/95 backdrop-blur-md rounded-xl p-3 border border-slate-200 shadow-md flex-row items-center justify-between gap-4 text-xs">
                   <span className="font-semibold text-rose-600">Before: {curr.beforeTag}</span>
@@ -664,55 +705,35 @@ export function CommercialOfficeFocus() {
 // SECTION 7: 24-HOUR GUARANTEE & INTERACTIVE TOP FAQS
 // -------------------------------------------------------------
 export function SatisfactionGuaranteeSection() {
-  const topFaqs = [
-    {
-      q: 'What exactly does the 24-Hour Clean Guarantee cover?',
-      a: 'If any surface or room included in your service scope was not cleaned to our promised standard, contact us within 24 hours. We will dispatch a technician to re-clean that specific area for free with zero hassle.'
-    },
-    {
-      q: 'Do I need to be home while your cleaners are working?',
-      a: 'Not at all. Over 70% of our recurring residential clients provide key lockbox codes, smart lock access, or building concierge authorization. Our staff are fully bonded, insured, and background-verified.'
-    },
-    {
-      q: 'Are your cleaning supplies truly safe for pets and children?',
-      a: 'Yes, 100%. We use plant-derived, biodegradable formulas with zero chlorine bleach, ammonia, or artificial scents. Your floors and surfaces are completely safe to touch immediately after cleaning.'
-    },
-    {
-      q: 'Can I request the exact same cleaner for every recurring visit?',
-      a: 'Yes! For weekly and bi-weekly clients, we assign a primary dedicated cleaner to your property so they become familiar with your exact preferences and layout.'
-    },
-    {
-      q: 'How does rescheduling or cancellation work?',
-      a: 'Life happens! You can reschedule or cancel any appointment free of charge up to 24 hours prior to your scheduled arrival window.'
-    }
-  ];
+  const st = useSettings();
+  const topFaqs = (st.pagesContent?.faqsPage?.generalFaqs || defaultPagesContent.faqsPage.generalFaqs).slice(0, 6);
 
   return (
     <section className="section !py-16">
       <div className="grid gap-12 lg:grid-cols-12 items-start">
         <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-3xl bg-gradient-to-br from-brand-50 to-blue-50 border-2 border-brand/20 p-8 shadow-sm">
-            <div className="w-12 h-12 rounded-2xl bg-brand text-white flex items-center justify-center mb-4 shadow-md">
+          <div className="rounded-3xl bg-gradient-to-br from-brand-50/90 to-ocean-50/90 backdrop-blur-xl border border-teal-200/80 p-8 shadow-[0_12px_36px_rgba(13,148,136,0.1)]">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-ocean to-brand text-white flex items-center justify-center mb-4 shadow-md">
               <ShieldCheck size={28} />
             </div>
-            <h3 className="text-2xl font-extrabold text-navy-900">Our Ironclad 24-Hour Guarantee</h3>
+            <h3 className="text-2xl font-extrabold text-navy-900">On-Site Quality Walkthrough</h3>
             <p className="mt-3 text-slate-700 text-sm leading-relaxed">
-              We stand by our craftsmanship. If you notice any area that was not thoroughly cleaned according to our checklist, notify us within 24 hours and we return to re-clean it free of charge.
+              We stand behind our glass, silicone sealing, water tank, and deep cleaning craftsmanship. Before leaving your property, we inspect every zone with you on-site.
             </p>
-            <div className="mt-6 pt-4 border-t border-brand/20 flex items-center gap-3">
+            <div className="mt-6 pt-4 border-t border-teal-200/60 flex items-center gap-3">
               <div className="text-xs font-bold text-navy-900">
-                <p>✓ 100% Free Re-Clean</p>
-                <p className="text-slate-500 font-normal">No debates, no hidden fees.</p>
+                <p>✓ Sector 49B Chandigarh Local Team</p>
+                <p className="text-slate-600 font-normal">Direct Helpline: {st.phone || '8264495171'}</p>
               </div>
             </div>
           </div>
 
-          <div className="card !p-6 bg-slate-50 border-slate-200">
-            <h4 className="font-bold text-navy-900 text-sm mb-2">Have a Custom Question?</h4>
-            <p className="text-xs text-slate-600 mb-4">Our friendly support desk is available via phone and WhatsApp 6 days a week.</p>
+          <div className="card !p-6">
+            <h4 className="font-bold text-navy-900 text-sm mb-2">Have a Question for Chandigarh Tricity?</h4>
+            <p className="text-xs text-slate-600 mb-4">Call or message {st.phone || '8264495171'} 7 days a week for fast estimates.</p>
             <div className="flex gap-2">
               <Link to="/contact" className="btn btn-primary !py-2 text-xs flex-1">
-                Contact Desk
+                Contact Us
               </Link>
               <Link to="/faqs" className="btn btn-ghost !py-2 text-xs flex-1">
                 View All FAQs
@@ -747,7 +768,7 @@ export function HowItWorksSection() {
         <span className="text-brand font-semibold text-xs uppercase tracking-wider bg-brand-50 border border-brand/20 px-3.5 py-1.5 rounded-full">
           {hiw.badge || 'Effortless Experience'}
         </span>
-        <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-4">{hiw.heading || 'How SparkleClean Pro Works'}</h2>
+        <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-4">{hiw.heading || 'How Ritesh Cleaning Service Works'}</h2>
         <p className="mt-2 text-slate-600 text-sm">{hiw.subheading || 'Three straightforward steps to an immaculate, healthier home or office.'}</p>
       </div>
       <div className="grid gap-8 md:grid-cols-3 relative">
@@ -987,7 +1008,7 @@ export function AdminPanelSection() {
             Integrated Admin & Operations Panel
           </h2>
           <p className="mt-4 text-slate-300 text-sm sm:text-base leading-relaxed">
-            The full-stack management hub powering SparkleClean Pro. Control client bookings, edit services in real-time, monitor technical SEO performance, and orchestrate backlink campaigns from one secure dashboard.
+            The full-stack management hub powering Ritesh Cleaning Service. Control client bookings, edit services in real-time, monitor technical SEO performance, and orchestrate backlink campaigns from one secure dashboard.
           </p>
         </div>
 
@@ -1077,7 +1098,7 @@ export function AdminPanelSection() {
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800 text-xs">
                 <div className="flex items-center gap-2 text-slate-400">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  <span className="font-mono text-slate-300">sparkleclean-admin // live</span>
+                  <span className="font-mono text-slate-300">ritesh-cms // live</span>
                 </div>
                 <span className="font-mono text-[11px] text-slate-400">Auth: JWT Session</span>
               </div>
@@ -1236,7 +1257,7 @@ export function RecentBlogSection({ blogs }) {
               </div>
               <div className="p-6">
                 <p className="text-[11px] font-semibold text-brand uppercase tracking-wider">
-                  {p.author || 'SparkleClean Team'} · {p.publishedAt ? new Date(p.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Guide'}
+                  {p.author || 'Ritesh Cleaning Service'} · {p.publishedAt ? new Date(p.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Guide'}
                 </p>
                 <h3 className="text-lg font-bold text-navy-900 group-hover:text-brand transition-colors mt-2 line-clamp-2">
                   {p.title}
@@ -1310,7 +1331,40 @@ export function Home() {
   const promo = hc.promoBanner || {};
   const cta = hc.ctaBanner || defaultHomeContent.ctaBanner;
 
-  usePageMeta(st.homeMetaTitle || `${st.businessName || 'SparkleClean Pro'} | ${st.tagline || ''}`, st.homeMetaDescription || st.tagline);
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app';
+  const brand = st.businessName || 'Ritesh Cleaning Service';
+
+  usePageMeta(
+    st.homeMetaTitle || `${brand} | ${st.tagline || 'Chandigarh Tricity Cleaning'}`,
+    st.homeMetaDescription || st.tagline,
+    {
+      canonical: `${origin}/`,
+      ogImage: st.defaultOgImage || hc.heroImage || '/images/hero-home.jpg',
+      schemas: [
+        { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${origin}/#website`, name: brand, url: `${origin}/` },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'HomeAndConstructionBusiness',
+          '@id': `${origin}/#localbusiness`,
+          name: brand,
+          description: st.businessDescription || st.tagline,
+          url: `${origin}/`,
+          telephone: st.phone || '8264495171',
+          email: st.email || 'contact@riteshcleaning.in',
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: st.addressLine || 'Pushpa Complex, Sector 49B, House No. 1161, Chandigarh',
+            addressLocality: 'Chandigarh',
+            addressRegion: 'CH',
+            postalCode: '160047',
+            addressCountry: 'IN',
+          },
+          areaServed: ['Chandigarh', 'Mohali', 'Zirakpur', 'Kharar', 'Derabassi'].map((city) => ({ '@type': 'City', name: city })),
+          hasMap: 'https://www.google.com/maps/search/?api=1&query=Pushpa+Complex+Sector+49B+House+1161+Chandigarh',
+        },
+      ],
+    }
+  );
 
   return (
     <>
@@ -1473,26 +1527,26 @@ export function Home() {
       {/* Latest Cleaning Guides & Blog Articles */}
       {hc.showBlogOnHome !== false && <RecentBlogSection blogs={blogs} />}
 
-      {/* Areas We Serve */}
+      {/* Locations We Serve + Live Google Maps Pin */}
       {areas?.length > 0 && (
-        <section className="bg-brand-50 py-16">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="text-center max-w-2xl mx-auto mb-10">
-              <span className="text-brand font-semibold text-sm tracking-wide uppercase">Local Service Areas</span>
+        <section className="bg-gradient-to-b from-brand-50/80 via-ocean-50/50 to-white py-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
+            <div className="text-center max-w-2xl mx-auto">
+              <span className="text-brand font-semibold text-sm tracking-wide uppercase">Chandigarh Tricity Service Areas</span>
               <h2 className="text-3xl sm:text-4xl mt-1">Where We Clean</h2>
-              <p className="mt-2 text-slate-600">Providing prompt, reliable residential and commercial cleaning across key metropolitan sectors.</p>
+              <p className="mt-2 text-slate-600">Dedicated local crews operating from Pushpa Complex, Sector 49B, House No. 1161, Chandigarh across all 5 Tricity areas.</p>
             </div>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
               {areas.map((a) => (
                 <Link
                   key={a.slug}
-                  to={`/service-areas/${a.slug}`}
+                  to={`/locations/${a.slug}`}
                   className="card group overflow-hidden !p-0 transition hover:shadow-lg hover:-translate-y-1"
                 >
-                  <div className="aspect-[16/10] overflow-hidden bg-slate-200">
+                  <div className="aspect-[16/10] overflow-hidden bg-teal-50">
                     <SmartImage
                       src={a.heroImage || '/images/area-downtown.jpg'}
-                      alt={a.heroImageAlt || a.name}
+                      alt={a.heroImageAlt || `Cleaning services in ${a.name}`}
                       w={600}
                       h={375}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -1500,37 +1554,39 @@ export function Home() {
                   </div>
                   <div className="p-4">
                     <h3 className="font-bold text-navy-900 group-hover:text-brand transition-colors flex items-center gap-1.5 text-base">
-                      <MapPin size={16} className="text-brand" /> {a.name}
+                      <MapPin size={16} className="text-brand shrink-0" /> {a.name}
                     </h3>
                     <p className="text-xs text-slate-500 mt-1 line-clamp-2">{a.intro}</p>
                   </div>
                 </Link>
               ))}
             </div>
+
+            <LocationMapCard />
           </div>
         </section>
       )}
 
-      {/* SECTION 7: 24-Hour Guarantee & Interactive FAQs */}
+      {/* SECTION 7: Guarantee & Interactive FAQs */}
       <SatisfactionGuaranteeSection />
 
       {/* Free Quote Banner */}
-      <section className="bg-navy-900 py-16">
+      <section className="bg-gradient-to-br from-navy-950 via-navy-900 to-teal-900 py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid gap-10 lg:grid-cols-2 items-center">
             <div className="text-white">
-              <span className="text-brand-100 font-semibold text-sm uppercase tracking-wider">{cta.badge || 'Fast & Free'}</span>
-              <h2 className="text-3xl sm:text-4xl text-white font-extrabold mt-1">{cta.heading || 'Ready for a Sparkling Clean Space?'}</h2>
-              <p className="mt-4 text-blue-100 leading-relaxed text-base">
-                {cta.subheading || 'Tell us about your property size and cleaning needs. We’ll prepare an upfront, transparent quote with zero obligation.'}
+              <span className="text-teal-200 font-semibold text-sm uppercase tracking-wider">{cta.badge || 'Fast Local Response · 8264495171'}</span>
+              <h2 className="text-3xl sm:text-4xl text-white font-extrabold mt-1">{cta.heading || 'Book Your Cleaning in Chandigarh Tricity Today'}</h2>
+              <p className="mt-4 text-cyan-50/90 leading-relaxed text-base">
+                {cta.subheading || 'Tell us your location (Chandigarh, Mohali, Zirakpur, Kharar, or Derabassi) and cleaning requirement for an instant quote.'}
               </p>
               <div className="mt-8 space-y-3">
                 {(cta.bullets || defaultHomeContent.ctaBanner.bullets).map((b) => (
                   <div key={b} className="flex items-center gap-3">
-                    <div className="rounded-full bg-white/10 p-2 text-brand-100">
+                    <div className="rounded-full bg-white/15 backdrop-blur-md p-2 text-teal-200 border border-white/15">
                       <CheckCircle2 size={18} />
                     </div>
-                    <span className="text-sm text-slate-200">{b}</span>
+                    <span className="text-sm text-slate-100">{b}</span>
                   </div>
                 ))}
               </div>
@@ -1538,9 +1594,9 @@ export function Home() {
                 <ContactLines light />
               </div>
             </div>
-            <div className="rounded-3xl bg-white p-6 sm:p-8 shadow-2xl">
-              <h3 className="text-xl font-bold text-navy-900 mb-1">{cta.formTitle || 'Get an Instant Quote'}</h3>
-              <p className="text-xs text-slate-500 mb-6">{cta.formSubtitle || 'Takes less than 60 seconds'}</p>
+            <div className="rounded-3xl bg-white/95 backdrop-blur-xl p-6 sm:p-8 shadow-2xl border border-white/60">
+              <h3 className="text-xl font-bold text-navy-900 mb-1">{cta.formTitle || 'Request a Free Quote'}</h3>
+              <p className="text-xs text-slate-500 mb-6">{cta.formSubtitle || 'Or call / WhatsApp 8264495171'}</p>
               <EnquiryForm type="quote" services={services || []} compact />
             </div>
           </div>
@@ -1565,7 +1621,15 @@ export function ContactLines({ light = false }) {
       {s.whatsapp && (
         <li className="flex items-center gap-3">
           <MessageCircle size={18} className="text-emerald-500 shrink-0" />
-          <a href={`https://wa.me/${s.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline">
+          <a
+            href={(() => {
+              const digits = s.whatsapp.replace(/\D/g, '');
+              return digits.length === 10 ? `https://wa.me/91${digits}` : `https://wa.me/${digits}`;
+            })()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold hover:underline"
+          >
             Chat on WhatsApp
           </a>
         </li>
@@ -1598,16 +1662,16 @@ export function AboutPage() {
   const equipmentItems = Array.isArray(ab.equipmentItems) && ab.equipmentItems.length > 0
     ? ab.equipmentItems
     : defaultAboutContent.equipmentItems;
-  usePageMeta(`About ${st.businessName || 'SparkleClean Pro'}`, 'Learn about our team, standards, eco-friendly philosophy, and cleaning guarantees.');
+  usePageMeta(`About ${st.businessName || 'Ritesh Cleaning Service'}`, ab.heroSubtitle || 'Learn about Ritesh Cleaning Service in Chandigarh Sector 49B and our glass, water tank, home and commercial cleaning services.');
 
   return (
     <>
       <Hero
-        badge={ab.heroBadge || ab.badge || 'About SparkleClean Pro'}
-        h1={ab.heroTitle || ab.heading || 'Setting the Standard in Clean Living & Working Spaces'}
-        sub={ab.heroSubtitle || ab.sub || 'We founded SparkleClean Pro with a singular conviction: home and office cleaning should be dependable, non-toxic, and executed to perfection every single time.'}
+        badge={ab.heroBadge || ab.badge || 'About Ritesh Cleaning Service'}
+        h1={ab.heroTitle || ab.heading || 'Dependable Home, Glass, Tank & Commercial Cleaning in Chandigarh Tricity'}
+        sub={ab.heroSubtitle || ab.sub || 'Operating from Pushpa Complex, Sector 49B, House No. 1161, Chandigarh across Mohali, Zirakpur, Kharar, and Derabassi.'}
         bgImage={ab.teamImage || '/images/cleaning-team.jpg'}
-        bgAlt={ab.teamImageAlt || 'Professional cleaner sanitizing residential interior'}
+        bgAlt={ab.teamImageAlt || 'Ritesh Cleaning Service technician cleaning interior'}
       />
 
       {/* Story & Philosophy */}
@@ -1722,7 +1786,7 @@ export function PricingPage() {
   const st = useSettings();
   const pg = st.pagesContent?.pricingPage || defaultPagesContent.pricingPage;
   const plans = Array.isArray(pg.plans) && pg.plans.length > 0 ? pg.plans : defaultPagesContent.pricingPage.plans;
-  usePageMeta(`Packages & Quotations | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
+  usePageMeta(`Packages & Quotations | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
 
   return (
     <>
@@ -1861,14 +1925,14 @@ export function PricingPage() {
 export function WhyChooseUsPage() {
   const st = useSettings();
   const pg = st.pagesContent?.whyChooseUsPage || defaultPagesContent.whyChooseUsPage;
-  usePageMeta(`Why Choose Us | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
+  usePageMeta(`Why Choose Us | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
 
   return (
     <>
       <Hero
-        badge={pg.heroBadge || 'Our Guarantee'}
-        h1={pg.heroTitle || 'Why Over 1,500 Homes and Offices Trust SparkleClean Pro'}
-        sub={pg.heroSubtitle || 'We hold ourselves to a standard that leaves nothing to chance. Discover our 50-point cleaning checklist, stringent background vetting, and ironclad 24-hour guarantee.'}
+        badge={pg.heroBadge || 'Our Standards'}
+        h1={pg.heroTitle || 'Trusted Equipment, Local Accountability & Thorough Standards'}
+        sub={pg.heroSubtitle || 'See how Ritesh Cleaning Service in Sector 49B Chandigarh handles glass cleaning, waterproof silicone sealing, water tank sanitization, and home care.'}
       />
 
       {/* 100% Guarantee Banner */}
@@ -2011,7 +2075,7 @@ export function Services() {
   const pg = st.pagesContent?.servicesPage || defaultPagesContent.servicesPage;
   const { data, loading } = useApi('/public/services');
   const [cat, setCat] = useState('all');
-  usePageMeta(`Cleaning Services | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
+  usePageMeta(`Cleaning Services | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
 
   const servicesList = (data && data.length > 0) ? data : servicesData;
   const filtered = servicesList.filter((s) => (cat === 'all' ? true : s.category === cat));
@@ -2063,7 +2127,35 @@ export function ServiceDetail() {
   const all = (allApi && allApi.length > 0) ? allApi : servicesData;
   const areas = (areasApi && areasApi.length > 0) ? areasApi : areasData;
 
-  usePageMeta(s?.metaTitle || (s && s.name), s?.metaDescription || s?.summary);
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app';
+  const serviceSchemas = s
+    ? [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Service',
+          name: s.name,
+          description: s.metaDescription || s.summary,
+          provider: { '@id': `${origin}/#localbusiness` },
+          areaServed: ['Chandigarh', 'Mohali', 'Zirakpur', 'Kharar', 'Derabassi'].map((c) => ({ '@type': 'City', name: c })),
+          url: s.canonicalUrl || `${origin}/services/${s.slug}`,
+        },
+        ...(Array.isArray(s.process) && s.process.length > 0
+          ? [{ '@context': 'https://schema.org', '@type': 'HowTo', name: `How ${s.name} is performed`, step: s.process.map((stText, i) => ({ '@type': 'HowToStep', position: i + 1, name: stText })) }]
+          : []),
+        ...(Array.isArray(s.faqs) && s.faqs.length > 0
+          ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: s.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }]
+          : []),
+      ]
+    : [];
+
+  usePageMeta(s?.metaTitle || (s && `${s.name} | Ritesh Cleaning Service`), s?.metaDescription || s?.summary, {
+    canonical: s?.canonicalUrl || `${origin}/services/${slug}`,
+    noindex: !!s?.noindex,
+    ogTitle: s?.ogTitle || s?.metaTitle,
+    ogDescription: s?.ogDescription || s?.metaDescription || s?.summary,
+    ogImage: s?.ogImage || s?.heroImage,
+    schemas: serviceSchemas,
+  });
 
   if (loading && !s) return <Loading />;
   if (!s) return <Missing />;
@@ -2190,7 +2282,7 @@ export function ServiceDetail() {
               <ul className="space-y-2 text-sm">
                 {rareas.map((r) => (
                   <li key={r.slug}>
-                    <Link className="text-slate-700 hover:text-brand font-medium flex items-center gap-1.5" to={`/service-areas/${r.slug}`}>
+                    <Link className="text-slate-700 hover:text-brand font-medium flex items-center gap-1.5" to={`/locations/${r.slug}`}>
                       <MapPin size={14} className="text-brand" /> {r.name}
                     </Link>
                   </li>
@@ -2212,16 +2304,16 @@ export function Areas() {
   const pg = st.pagesContent?.areasPage || defaultPagesContent.areasPage;
   const { data, loading } = useApi('/public/areas');
   const areasList = (data && data.length > 0) ? data : areasData;
-  usePageMeta(`Service Areas | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
+  usePageMeta(`Chandigarh Tricity Service Locations | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
 
   return (
     <>
       <Hero
-        badge={pg.heroBadge || 'Local Coverage'}
-        h1={pg.heroTitle || 'Areas We Serve'}
-        sub={pg.heroSubtitle || 'Punctual, professional residential and commercial cleaning services across key metropolitan districts.'}
+        badge={pg.heroBadge || 'Chandigarh Tricity Service Areas'}
+        h1={pg.heroTitle || 'Locations We Serve'}
+        sub={pg.heroSubtitle || 'Cleaning services operating from Pushpa Complex, Sector 49B, House No. 1161, Chandigarh across Mohali, Zirakpur, Kharar, and Derabassi.'}
       />
-      <div className="section">
+      <div className="section space-y-12">
         {loading && !data ? (
           <Loading />
         ) : (
@@ -2229,13 +2321,13 @@ export function Areas() {
             {areasList.map((a) => (
               <Link
                 key={a.slug}
-                to={`/service-areas/${a.slug}`}
+                to={`/locations/${a.slug}`}
                 className="card group overflow-hidden !p-0 transition hover:shadow-xl hover:-translate-y-1"
               >
-                <div className="aspect-[16/9] w-full overflow-hidden bg-slate-100">
+                <div className="aspect-[16/9] w-full overflow-hidden bg-teal-50">
                   <SmartImage
                     src={a.heroImage || '/images/area-downtown.jpg'}
-                    alt={a.heroImageAlt || `Professional cleaning service coverage in ${a.name}`}
+                    alt={a.heroImageAlt || `Cleaning services in ${a.name}`}
                     w={1200}
                     h={675}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -2243,7 +2335,7 @@ export function Areas() {
                 </div>
                 <div className="p-6">
                   <h3 className="text-xl font-bold text-navy-900 group-hover:text-brand transition-colors flex items-center gap-2">
-                    <MapPin className="text-brand" size={20} /> {a.name}
+                    <MapPin className="text-brand" size={20} /> Cleaning Services in {a.name}
                   </h3>
                   <p className="mt-2 text-sm text-slate-600 leading-relaxed">{a.intro}</p>
                   <p className="mt-3 text-xs font-semibold text-brand">Explore local services & coverage →</p>
@@ -2252,6 +2344,8 @@ export function Areas() {
             ))}
           </div>
         )}
+
+        <LocationMapCard />
       </div>
     </>
   );
@@ -2265,7 +2359,32 @@ export function AreaDetail() {
   const a = aApi || areasData.find((x) => x.slug === slug);
   const svcs = (svcsApi && svcsApi.length > 0) ? svcsApi : servicesData;
   const areas = (areasApi && areasApi.length > 0) ? areasApi : areasData;
-  usePageMeta(a?.metaTitle || (a && `Cleaning Services in ${a.name}`), a?.metaDescription || a?.intro);
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app';
+  const locSchemas = a
+    ? [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Service',
+          name: `Cleaning Services in ${a.name}`,
+          description: a.metaDescription || a.intro,
+          areaServed: { '@type': 'City', name: a.name },
+          provider: { '@id': `${origin}/#localbusiness` },
+          url: a.canonicalUrl || `${origin}/locations/${a.slug}`,
+        },
+        ...(Array.isArray(a.faqs) && a.faqs.length > 0
+          ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: a.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }]
+          : []),
+      ]
+    : [];
+
+  usePageMeta(a?.metaTitle || (a && `Cleaning Services in ${a.name} | Ritesh Cleaning Service`), a?.metaDescription || a?.intro, {
+    canonical: a?.canonicalUrl || `${origin}/locations/${slug}`,
+    noindex: !!a?.noindex,
+    ogTitle: a?.ogTitle || a?.metaTitle,
+    ogDescription: a?.ogDescription || a?.metaDescription || a?.intro,
+    ogImage: a?.ogImage || a?.heroImage,
+    schemas: locSchemas,
+  });
 
   if (loading && !a) return <Loading />;
   if (!a) return <Missing />;
@@ -2274,7 +2393,7 @@ export function AreaDetail() {
 
   return (
     <>
-      <Breadcrumbs items={[['/service-areas', 'Service Areas'], [null, a.name]]} />
+      <Breadcrumbs items={[['/locations', 'Locations'], [null, a.name]]} />
       <Hero badge="Local Coverage Area" h1={`Cleaning Services in ${a.name}`} sub={a.intro} bgImage={a.heroImage || '/images/area-downtown.jpg'} bgAlt={a.heroImageAlt || a.name}>
         <Ctas />
       </Hero>
@@ -2331,7 +2450,7 @@ export function AreaDetail() {
               {near.map((n, i) => (
                 <span key={n.slug}>
                   {i > 0 && ', '}
-                  <Link className="text-brand hover:underline font-medium" to={`/service-areas/${n.slug}`}>
+                  <Link className="text-brand hover:underline font-medium" to={`/locations/${n.slug}`}>
                     {n.name}
                   </Link>
                 </span>
@@ -2359,7 +2478,7 @@ export function Gallery() {
   const pg = st.pagesContent?.galleryPage || defaultPagesContent.galleryPage;
   const { data, loading } = useApi('/public/gallery');
   const [filter, setFilter] = useState('all');
-  usePageMeta(`Project Gallery | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
+  usePageMeta(`Project Gallery | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
 
   const items = data || [];
   const filtered = filter === 'all' ? items : items.filter((x) => x.serviceSlug === filter);
@@ -2435,14 +2554,14 @@ export function Reviews() {
   const st = useSettings();
   const pg = st.pagesContent?.reviewsPage || defaultPagesContent.reviewsPage;
   const { data, loading } = useApi('/public/testimonials');
-  usePageMeta(`Client Reviews | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
+  usePageMeta(`Client Reviews | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
 
   return (
     <>
       <Hero
         badge={pg.heroBadge || 'Client Feedback'}
-        h1={pg.heroTitle || 'Verified Customer Experiences'}
-        sub={pg.heroSubtitle || 'Read feedback shared by homeowners and commercial managers who trust SparkleClean Pro with their spaces.'}
+        h1={pg.heroTitle || 'Customer Experiences'}
+        sub={pg.heroSubtitle || 'Read feedback shared by homeowners and commercial clients who trust Ritesh Cleaning Service.'}
       />
       <div className="section">
         {loading ? (
@@ -2482,7 +2601,7 @@ export function Reviews() {
               {pg.policyText || 'We stand for 100% honesty. We never publish fabricated testimonials or unverified third-party ratings. All reviews published here come directly from verified residential and commercial clients who have granted permission to share their experience.'}
             </p>
             <p className="mt-3 text-xs text-slate-500">
-              Have you recently experienced a cleaning by SparkleClean Pro? We welcome your thoughts!
+              Have you recently booked Ritesh Cleaning Service? We welcome your honest feedback!
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
               <Link to="/contact" className="btn btn-primary text-xs sm:text-sm">
@@ -2516,7 +2635,7 @@ export function Blog() {
   const pg = st.pagesContent?.blogPage || defaultPagesContent.blogPage;
   const { data, loading } = useApi('/public/blog');
   const blogList = (data && data.length > 0) ? data : blogData;
-  usePageMeta(`Cleaning Guides | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
+  usePageMeta(`Cleaning Guides | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
 
   return (
     <>
@@ -2547,7 +2666,7 @@ export function Blog() {
                 </div>
                 <div className="p-6">
                   <p className="text-xs font-semibold text-brand uppercase tracking-wider">
-                    {p.author || 'SparkleClean Team'} · {p.publishedAt ? new Date(p.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Article'}
+                    {p.author || 'Ritesh Cleaning Service'} · {p.publishedAt ? new Date(p.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Article'}
                   </p>
                   <h2 className="text-xl font-bold text-navy-900 group-hover:text-brand transition-colors mt-2">{p.title}</h2>
                   <p className="mt-2 text-sm text-slate-600 line-clamp-2 leading-relaxed">{p.excerpt}</p>
@@ -2570,7 +2689,31 @@ export function BlogPost() {
   const { data: svcsApi } = useApi('/public/services');
   const p = pApi || blogData.find((x) => x.slug === slug);
   const svcs = (svcsApi && svcsApi.length > 0) ? svcsApi : servicesData;
-  usePageMeta(p?.metaTitle || p?.title, p?.metaDescription || p?.excerpt);
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app';
+  const blogSchema = p
+    ? [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: p.title,
+          description: p.metaDescription || p.excerpt,
+          image: p.heroImage ? `${origin}${p.heroImage}` : undefined,
+          datePublished: p.publishedAt,
+          dateModified: p.updatedAt || p.publishedAt,
+          author: { '@type': 'Organization', name: p.author || 'Ritesh Cleaning Service' },
+          mainEntityOfPage: p.canonicalUrl || `${origin}/blog/${p.slug}`,
+        },
+      ]
+    : [];
+  usePageMeta(p?.metaTitle || p?.title, p?.metaDescription || p?.excerpt, {
+    canonical: p?.canonicalUrl || `${origin}/blog/${slug}`,
+    noindex: !!p?.noindex,
+    ogTitle: p?.ogTitle || p?.metaTitle || p?.title,
+    ogDescription: p?.ogDescription || p?.metaDescription || p?.excerpt,
+    ogImage: p?.ogImage || p?.heroImage,
+    ogType: 'article',
+    schemas: blogSchema,
+  });
 
   if (loading && !p) return <Loading />;
   if (!p) return <Missing />;
@@ -2583,7 +2726,7 @@ export function BlogPost() {
         <span className="text-xs font-bold text-brand uppercase tracking-wider">Expert Guide</span>
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-navy-900 mt-2 leading-tight">{p.title}</h1>
         <p className="mt-3 text-sm text-slate-500">
-          By {p.author || 'SparkleClean Team'} · {p.publishedAt && new Date(p.publishedAt).toLocaleDateString('en-US', { dateStyle: 'long' })}
+          By {p.author || 'Ritesh Cleaning Service'} · {p.publishedAt && new Date(p.publishedAt).toLocaleDateString('en-US', { dateStyle: 'long' })}
         </p>
 
         {p.heroImage && (
@@ -2621,11 +2764,19 @@ export function FaqsPage() {
   const st = useSettings();
   const pg = st.pagesContent?.faqsPage || defaultPagesContent.faqsPage;
   const { data } = useApi('/public/services');
-  usePageMeta(`FAQs | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
-
   const generalFaqs = Array.isArray(pg.generalFaqs) && pg.generalFaqs.length > 0
     ? pg.generalFaqs
     : defaultPagesContent.faqsPage.generalFaqs;
+
+  usePageMeta(`FAQs | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle, {
+    schemas: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: generalFaqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+      },
+    ],
+  });
 
   return (
     <>
@@ -2658,44 +2809,48 @@ export function Contact() {
   const { data: svcs } = useApi('/public/services');
   const s = useSettings();
   const pg = s.pagesContent?.contactPage || defaultPagesContent.contactPage;
-  usePageMeta(`Contact ${s.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
+  usePageMeta(`Contact ${s.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
 
   return (
     <>
       <Hero
-        badge={pg.heroBadge || 'We’re Here to Help'}
-        h1={pg.heroTitle || 'Contact Our Cleaning Team'}
-        sub={pg.heroSubtitle || 'Call, message on WhatsApp, or send an enquiry. Our local coordinators respond promptly to confirm availability and quotes.'}
+        badge={pg.heroBadge || 'Pushpa Complex, Sector 49B · Chandigarh'}
+        h1={pg.heroTitle || 'Contact Ritesh Cleaning Service'}
+        sub={pg.heroSubtitle || 'Call 8264495171, message on WhatsApp, or send an enquiry for residential, commercial, glass, or water tank cleaning.'}
       />
-      <div className="section grid gap-10 lg:grid-cols-2 items-start">
-        <div className="space-y-6">
-          <div className="card !p-8">
-            <h2 className="text-2xl font-bold text-navy-900">{pg.infoHeading || 'Direct Contact Information'}</h2>
-            <p className="text-sm text-slate-600 mt-1 mb-6">{pg.infoSub || 'Our phone lines and WhatsApp desk are open Monday through Saturday.'}</p>
-            <ContactLines />
-            {s.openingHours && (
-              <div className="mt-6 pt-6 border-t border-slate-100">
-                <span className="text-xs font-bold text-navy-900 uppercase tracking-wider">Business Operating Hours</span>
-                <p className="text-sm text-slate-600 mt-1">{s.openingHours}</p>
-              </div>
-            )}
+      <div className="section space-y-10">
+        <div className="grid gap-10 lg:grid-cols-2 items-start">
+          <div className="space-y-6">
+            <div className="card !p-8">
+              <h2 className="text-2xl font-bold text-navy-900">{pg.infoHeading || 'Direct Contact Information'}</h2>
+              <p className="text-sm text-slate-600 mt-1 mb-6">{pg.infoSub || 'Speak directly with our Chandigarh coordinator for fast estimates and same-day/next-day slots.'}</p>
+              <ContactLines />
+              {s.openingHours && (
+                <div className="mt-6 pt-6 border-t border-teal-100">
+                  <span className="text-xs font-bold text-navy-900 uppercase tracking-wider">Business Operating Hours</span>
+                  <p className="text-sm text-slate-600 mt-1">{s.openingHours}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="card !p-6 bg-brand-50/80 border-teal-200/80">
+              <h3 className="font-bold text-navy-900 text-base mb-2 flex items-center gap-2">
+                <ShieldCheck className="text-brand" size={20} /> {pg.responseHeading || 'Fast Tricity Dispatch'}
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                {pg.responseText || 'Enquiries submitted during business hours receive an estimate and time availability promptly.'}
+              </p>
+            </div>
           </div>
 
-          <div className="card !p-6 bg-brand-50 border-brand/20">
-            <h3 className="font-bold text-navy-900 text-base mb-2 flex items-center gap-2">
-              <ShieldCheck className="text-brand" size={20} /> {pg.responseHeading || 'Guaranteed Quick Response'}
-            </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {pg.responseText || 'Enquiries submitted during business hours receive an estimate and time availability within 30 minutes.'}
-            </p>
+          <div className="card !p-8 shadow-md">
+            <h2 className="text-2xl font-bold text-navy-900">{pg.formHeading || 'Send an Enquiry'}</h2>
+            <p className="text-xs text-slate-500 mt-1 mb-6">{pg.formSub || 'Tell us about your city/sector and cleaning requirement'}</p>
+            <EnquiryForm type="contact" services={svcs || []} />
           </div>
         </div>
 
-        <div className="card !p-8 shadow-md">
-          <h2 className="text-2xl font-bold text-navy-900">{pg.formHeading || 'Send an Enquiry'}</h2>
-          <p className="text-xs text-slate-500 mt-1 mb-6">{pg.formSub || 'Tell us about your space and preferred date'}</p>
-          <EnquiryForm type="contact" services={svcs || []} />
-        </div>
+        <LocationMapCard />
       </div>
     </>
   );
@@ -2732,7 +2887,7 @@ export function PrivacyPolicyPage() {
   const st = useSettings();
   const pg = st.pagesContent?.privacyPage || defaultPagesContent.privacyPage;
   const sections = Array.isArray(pg.sections) && pg.sections.length > 0 ? pg.sections : defaultPagesContent.privacyPage.sections;
-  usePageMeta(`Privacy Policy | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
+  usePageMeta(`Privacy Policy | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
 
   return (
     <>
@@ -2753,7 +2908,7 @@ export function TermsConditionsPage() {
   const st = useSettings();
   const pg = st.pagesContent?.termsPage || defaultPagesContent.termsPage;
   const sections = Array.isArray(pg.sections) && pg.sections.length > 0 ? pg.sections : defaultPagesContent.termsPage.sections;
-  usePageMeta(`Terms & Conditions | ${st.businessName || 'SparkleClean Pro'}`, pg.heroSubtitle);
+  usePageMeta(`Terms & Conditions | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
 
   return (
     <>

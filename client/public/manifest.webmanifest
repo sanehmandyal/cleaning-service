@@ -1,0 +1,16 @@
+{
+  "name": "Ritesh Cleaning Service",
+  "short_name": "Ritesh Cleaning",
+  "description": "Glass cleaning, silicone sealing, water tank, home & commercial cleaning in Chandigarh, Mohali, Zirakpur, Kharar & Derabassi.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4fbfb",
+  "theme_color": "#062c30",
+  "icons": [
+    {
+      "src": "/images/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

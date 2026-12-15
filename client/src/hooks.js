@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { api } from './api.js';
 
 let lastKnownVersion = null;
+const DEFAULT_SITE_URL = 'https://cleaning-service-amber-six.vercel.app';
 
 export function useApi(url, deps = []) {
   const [state, set] = useState({ data: null, loading: true, error: null });
@@ -54,7 +55,7 @@ export function useApi(url, deps = []) {
           fetchNow(true);
         }
       } catch {
-        // ignore transient network glitches on focus check
+        // ignore transient network check
       }
     };
 
@@ -74,13 +75,66 @@ export function useApi(url, deps = []) {
   return { ...state, refetch: () => fetchNow(false) };
 }
 
-export function usePageMeta(title, description) {
+function setMetaTag(attr, key, content) {
+  if (!content) return;
+  let el = document.querySelector(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function absUrl(val, origin) {
+  if (!val) return '';
+  if (/^https?:\/\//i.test(val)) return val;
+  return `${origin}${val.startsWith('/') ? '' : '/'}${val}`;
+}
+
+export function usePageMeta(title, description, opts = {}) {
+  const { canonical, noindex = false, ogTitle, ogDescription, ogImage, ogType = 'website', schemas = [] } = opts || {};
+
   useEffect(() => {
-    if (title) document.title = title;
-    if (description) {
-      let m = document.querySelector('meta[name="description"]');
-      if (!m) { m = document.createElement('meta'); m.name = 'description'; document.head.appendChild(m); }
-      m.content = description;
+    const origin = (typeof window !== 'undefined' && window.location.origin) ? window.location.origin : DEFAULT_SITE_URL;
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const resolvedCanonical = canonical || `${origin}${pathname}`;
+    const resolvedTitle = title || 'Ritesh Cleaning Service | Chandigarh Tricity';
+    const resolvedDesc = description || '';
+    const resolvedOgImg = absUrl(ogImage || '/images/hero-home.jpg', origin);
+
+    document.title = resolvedTitle;
+    if (resolvedDesc) setMetaTag('name', 'description', resolvedDesc);
+    setMetaTag('name', 'robots', noindex ? 'noindex,nofollow' : 'index,follow');
+
+    let canLink = document.querySelector('link[rel="canonical"]');
+    if (!canLink) {
+      canLink = document.createElement('link');
+      canLink.rel = 'canonical';
+      document.head.appendChild(canLink);
     }
-  }, [title, description]);
+    canLink.href = resolvedCanonical;
+
+    setMetaTag('property', 'og:site_name', 'Ritesh Cleaning Service');
+    setMetaTag('property', 'og:title', ogTitle || resolvedTitle);
+    if (ogDescription || resolvedDesc) setMetaTag('property', 'og:description', ogDescription || resolvedDesc);
+    setMetaTag('property', 'og:type', ogType);
+    setMetaTag('property', 'og:url', resolvedCanonical);
+    if (resolvedOgImg) setMetaTag('property', 'og:image', resolvedOgImg);
+
+    setMetaTag('name', 'twitter:card', 'summary_large_image');
+    setMetaTag('name', 'twitter:title', ogTitle || resolvedTitle);
+    if (ogDescription || resolvedDesc) setMetaTag('name', 'twitter:description', ogDescription || resolvedDesc);
+    if (resolvedOgImg) setMetaTag('name', 'twitter:image', resolvedOgImg);
+
+    document.querySelectorAll('script[data-dynamic-schema="true"]').forEach((s) => s.remove());
+    const validSchemas = (Array.isArray(schemas) ? schemas : []).filter(Boolean);
+    for (const schema of validSchemas) {
+      const sc = document.createElement('script');
+      sc.type = 'application/ld+json';
+      sc.dataset.dynamicSchema = 'true';
+      sc.textContent = JSON.stringify(schema);
+      document.head.appendChild(sc);
+    }
+  }, [title, description, canonical, noindex, ogTitle, ogDescription, ogImage, ogType, JSON.stringify(schemas)]);
 }

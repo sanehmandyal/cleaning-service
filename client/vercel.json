@@ -36,14 +36,6 @@
       "destination": "https://cleaning-service-api-29vb.onrender.com/uploads/:path*"
     },
     {
-      "source": "/sitemap.xml",
-      "destination": "https://cleaning-service-api-29vb.onrender.com/sitemap.xml"
-    },
-    {
-      "source": "/robots.txt",
-      "destination": "https://cleaning-service-api-29vb.onrender.com/robots.txt"
-    },
-    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

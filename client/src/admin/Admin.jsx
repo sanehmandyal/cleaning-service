@@ -19,6 +19,7 @@ import {
   Plus
 } from 'lucide-react';
 import { api, getToken, setToken, emitContentUpdated } from '../api.js';
+import { usePageMeta } from '../hooks.js';
 import { resolveImageUrl, FALLBACK_IMAGE, IMAGE_MANIFEST } from '../config/images.js';
 import { defaultHomeContent, defaultAboutContent, defaultPagesContent } from '../data.js';
 
@@ -131,9 +132,13 @@ async function prepareUploadFile(file) {
 const SEO = [
   ['metaTitle', 'Meta title (aim ≲ 60 chars)'],
   ['metaDescription', 'Meta description (aim ≲ 160 chars)', 'area'],
+  ['focusKeyword', 'Primary focus keyword / intent'],
+  ['secondaryKeywords', 'Secondary keywords (comma separated)', 'csv'],
   ['canonicalUrl', 'Canonical URL (leave blank for default)'],
+  ['ogTitle', 'Open Graph / Social title (optional)'],
+  ['ogDescription', 'Open Graph description (optional)', 'area'],
+  ['ogImage', 'Social sharing image (optional)', 'image', 'brand'],
   ['noindex', 'Noindex (hide from search & sitemap)', 'check'],
-  ['focusKeyword', 'Primary keyword / intent'],
 ];
 const STATUS = ['draft', 'published', 'archived'];
 const CONTENT_RESOURCES = ['services', 'areas', 'blog', 'testimonials', 'gallery'];
@@ -509,6 +514,7 @@ function ImagePickerField({ label, value, onChange, section = 'other', onAltSugg
 // LOGIN & LAYOUT
 // -------------------------------------------------------------
 export function Login() {
+  usePageMeta('Admin Sign In | Ritesh Cleaning Service', 'Private admin login.', { noindex: true });
   const nav = useNavigate();
   const [f, setF] = useState({ email: '', password: '' });
   const [showPass, setShowPass] = useState(false);
@@ -631,6 +637,7 @@ const menu = [
 ];
 
 export function AdminLayout() {
+  usePageMeta('Admin Dashboard | Ritesh Cleaning Service', 'Private operations CMS.', { noindex: true });
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   if (!getToken()) return <Navigate to="/admin/login" replace />;
@@ -646,8 +653,8 @@ export function AdminLayout() {
       </div>
       <aside className={`${open ? 'block' : 'hidden'} w-full bg-navy-900 p-4 text-sm text-slate-200 md:block md:w-60 md:shrink-0`}>
         <div className="mb-4 hidden md:block">
-          <p className="text-lg font-bold text-white">SparkleClean CMS</p>
-          <p className="text-[11px] text-slate-400">Live synchronized across all devices</p>
+          <p className="text-lg font-bold text-white">Ritesh CMS</p>
+          <p className="text-[11px] text-teal-200/80">Live synchronized across all devices</p>
         </div>
         <nav aria-label="Admin" className="space-y-1">
           {menu.map(([to, l]) => (

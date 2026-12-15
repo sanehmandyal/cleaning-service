@@ -41,7 +41,7 @@ function signParams(params, apiSecret) {
   return crypto.createHash('sha1').update(`${toSign}${apiSecret}`).digest('hex');
 }
 
-export async function uploadToCloudinary(buffer, mimetype, originalname = 'image.jpg', folder = 'sparkleclean') {
+export async function uploadToCloudinary(buffer, mimetype, originalname = 'image.jpg', folder = 'ritesh-cleaning') {
   const cfg = parseCloudinaryConfig();
   if (!cfg) throw new Error('Cloudinary is not configured');
 

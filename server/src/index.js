@@ -27,7 +27,7 @@ app.use(helmet({
       'img-src': ["'self'", 'data:', 'blob:', 'https:'],
       'script-src': ["'self'", "'unsafe-inline'", 'https://www.googletagmanager.com'],
       'connect-src': ["'self'", 'https://www.google-analytics.com', 'https://*.google-analytics.com', 'https://res.cloudinary.com'],
-      'frame-src': ['https://www.google.com'],
+      'frame-src': ['https://www.google.com', 'https://maps.google.com'],
     },
   },
   crossOriginResourcePolicy: { policy: 'cross-origin' },

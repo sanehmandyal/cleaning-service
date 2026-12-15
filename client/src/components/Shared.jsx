@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Check, ChevronDown, Star } from 'lucide-react';
 import { api } from '../api.js';
+import { usePageMeta } from '../hooks.js';
 import { resolveImageUrl, getLocalWebpUrl, FALLBACK_IMAGE } from '../config/images.js';
 
 export function StarRating({ rating = 5, size = 16 }) {
@@ -15,9 +16,12 @@ export function StarRating({ rating = 5, size = 16 }) {
 }
 
 export const Loading = () => <div className="section text-center text-slate-500" role="status">Loading…</div>;
-export const Missing = () => (
-  <div className="section text-center"><h1 className="text-3xl">Page not found</h1><p className="mt-3">That page isn’t available.</p><Link to="/" className="btn btn-primary mt-6">Back to home</Link></div>
-);
+export const Missing = () => {
+  usePageMeta('Page Not Found | Ritesh Cleaning Service', 'The requested page is unavailable.', { noindex: true });
+  return (
+    <div className="section text-center"><h1 className="text-3xl">Page not found</h1><p className="mt-3">That page isn’t available.</p><Link to="/" className="btn btn-primary mt-6">Back to home</Link></div>
+  );
+};
 
 export function Breadcrumbs({ items }) {
   return (
@@ -34,11 +38,11 @@ export function Faqs({ items = [] }) {
   const [open, setOpen] = useState(0);
   if (!items.length) return null;
   return (
-    <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200">
+    <div className="divide-y divide-teal-100 rounded-2xl border border-teal-200/70 bg-white/80 backdrop-blur-md shadow-sm">
       {items.map((f, i) => (
         <div key={i}>
-          <h3 className="text-base"><button className="flex w-full items-center justify-between gap-4 p-4 text-left font-semibold" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>{f.q}<ChevronDown className={`h-5 w-5 shrink-0 transition ${open === i ? 'rotate-180' : ''}`} /></button></h3>
-          {open === i && <p className="px-4 pb-4">{f.a}</p>}
+          <h3 className="text-base"><button className="flex w-full items-center justify-between gap-4 p-4 text-left font-semibold text-navy-900 hover:text-brand transition-colors" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>{f.q}<ChevronDown className={`h-5 w-5 shrink-0 transition ${open === i ? 'rotate-180 text-brand' : ''}`} /></button></h3>
+          {open === i && <p className="px-4 pb-4 text-sm text-slate-600 leading-relaxed">{f.a}</p>}
         </div>
       ))}
     </div>

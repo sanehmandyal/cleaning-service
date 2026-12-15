@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import { Missing } from './components/Shared.jsx';
 import {
@@ -43,7 +43,9 @@ export default function App() {
         <Route path="/why-choose-us" element={<WhyChooseUsPage />} />
         <Route path="/services" element={<Services />} />
         <Route path="/services/:slug" element={<ServiceDetail />} />
-        <Route path="/service-areas" element={<Areas />} />
+        <Route path="/locations" element={<Areas />} />
+        <Route path="/locations/:slug" element={<AreaDetail />} />
+        <Route path="/service-areas" element={<Navigate to="/locations" replace />} />
         <Route path="/service-areas/:slug" element={<AreaDetail />} />
         <Route path="/blog" element={<Blog />} />
         <Route path="/blog/:slug" element={<BlogPost />} />

@@ -9,7 +9,7 @@ export async function seoAudit() {
   ]);
   const items = [
     ...services.map((d) => ({ type: 'service', ...d, path: `/services/${d.slug}` })),
-    ...areas.map((d) => ({ type: 'area', ...d, path: `/service-areas/${d.slug}` })),
+    ...areas.map((d) => ({ type: 'area', ...d, path: `/locations/${d.slug}` })),
     ...posts.map((d) => ({ type: 'blog', ...d, path: `/blog/${d.slug}` })),
   ];
   const issues = [];
@@ -36,15 +36,15 @@ export async function seoAudit() {
     for (const a of s.areas || []) if (!aSlugs.has(a)) issues.push({ path: `/services/${s.slug}`, issue: `Links to unpublished/missing area "${a}"` });
   }
   for (const a of areas) {
-    for (const s of a.services || []) if (!sSlugs.has(s)) issues.push({ path: `/service-areas/${a.slug}`, issue: `Links to unpublished/missing service "${s}"` });
-    for (const n of a.nearbyAreas || []) if (!aSlugs.has(n)) issues.push({ path: `/service-areas/${a.slug}`, issue: `Links to unpublished/missing area "${n}"` });
+    for (const s of a.services || []) if (!sSlugs.has(s)) issues.push({ path: `/locations/${a.slug}`, issue: `Links to unpublished/missing service "${s}"` });
+    for (const n of a.nearbyAreas || []) if (!aSlugs.has(n)) issues.push({ path: `/locations/${a.slug}`, issue: `Links to unpublished/missing location "${n}"` });
   }
   // Orphans: service/area pages nothing links to
   const linkedS = new Set([...services.flatMap((s) => s.relatedServices || []), ...areas.flatMap((a) => a.services || [])]);
   const linkedA = new Set([...services.flatMap((s) => s.areas || []), ...areas.flatMap((a) => a.nearbyAreas || [])]);
   // Pages are all linked from index pages, so orphan = not linked from any related content (soft signal)
-  for (const s of services) if (!linkedS.has(s.slug)) issues.push({ path: `/services/${s.slug}`, issue: 'Not linked from any area or related service (weak internal linking)' });
-  for (const a of areas) if (!linkedA.has(a.slug)) issues.push({ path: `/service-areas/${a.slug}`, issue: 'Not linked from any service or nearby area (weak internal linking)' });
+  for (const s of services) if (!linkedS.has(s.slug)) issues.push({ path: `/services/${s.slug}`, issue: 'Not linked from any location or related service (weak internal linking)' });
+  for (const a of areas) if (!linkedA.has(a.slug)) issues.push({ path: `/locations/${a.slug}`, issue: 'Not linked from any service or nearby location (weak internal linking)' });
 
   // Redirect chains/loops
   const reds = await Redirect.find().lean(); const map = new Map(reds.map((r) => [r.from, r.to]));
