@@ -8,6 +8,11 @@
   "theme_color": "#062c30",
   "icons": [
     {
+      "src": "/images/ritesh-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
       "src": "/images/ritesh-logo.svg",
       "sizes": "any",
       "type": "image/svg+xml"

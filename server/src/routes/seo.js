@@ -202,7 +202,7 @@ export async function renderHtml(req, template) {
   const noindex = r.noindex || r.status === 404;
   const ogImg = r.ogImage || r.img || s.defaultOgImage || s.homeContent?.heroImage;
   const absOgImg = ogImg ? (ogImg.startsWith('http') ? ogImg : base + ogImg) : '';
-  const fav = s.favicon || s.logo || '/images/logo.svg';
+  const fav = (!s.favicon || s.favicon === '/images/logo.svg' || s.favicon === '/images/ritesh-logo.svg') ? '/favicon.png' : s.favicon;
   const head = [
     `<title>${esc(r.title)}</title>`,
     fav && `<link rel="icon" href="${esc(fav.startsWith('http') ? fav : base + fav)}">`,

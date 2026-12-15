@@ -345,7 +345,7 @@ export function InteractivePriceCalculator() {
 
               <div className="mt-6 space-y-2.5">
                 <Link
-                  to={`/get-a-quote?service=${cleanType === 'moveout' ? 'move-in-out-cleaning' : cleanType === 'deep' ? 'deep-cleaning' : 'home-cleaning'}&beds=${beds}&freq=${freq}`}
+                  to={`/get-a-quote?service=${beds === 'office' ? 'commercial-office-cleaning' : cleanType === 'deep' || cleanType === 'moveout' ? 'deep-cleaning' : 'residential-cleaning'}&beds=${beds}&freq=${freq}`}
                   className="btn btn-primary w-full text-center text-xs sm:text-sm shadow-md"
                 >
                   Request Free Written Quotation →
@@ -670,10 +670,10 @@ export function CommercialOfficeFocus() {
               ))}
             </div>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link to={cs.ctaPrimaryLink || '/get-a-quote?service=office-cleaning'} className="btn btn-primary">
+              <Link to={cs.ctaPrimaryLink || '/get-a-quote?service=commercial-office-cleaning'} className="btn btn-primary">
                 {cs.ctaPrimaryText || 'Schedule Facility Walkthrough'}
               </Link>
-              <Link to={cs.ctaSecondaryLink || '/services/office-cleaning'} className="btn btn-outline">
+              <Link to={cs.ctaSecondaryLink || '/services/commercial-office-cleaning'} className="btn btn-outline">
                 {cs.ctaSecondaryText || 'Office Service Details'}
               </Link>
             </div>
@@ -804,7 +804,7 @@ export function HomePricingPackages() {
   const plans = [
     {
       name: 'Standard Home Clean',
-      slug: 'home-cleaning',
+      slug: 'residential-cleaning',
       badge: 'Popular for Homes',
       quoteNote: 'Custom quote based on bedrooms & bathrooms',
       desc: 'Regular scheduled care for apartments, condos, and single-family houses.',
@@ -834,7 +834,7 @@ export function HomePricingPackages() {
     },
     {
       name: 'Move-In / Move-Out Clean',
-      slug: 'move-in-out-cleaning',
+      slug: 'deep-cleaning',
       badge: '100% Deposit Guarantee',
       quoteNote: 'Tailored quote covering all appliances & cabinets',
       desc: 'Designed specifically to satisfy strict landlord and leasing office standards.',
@@ -1108,22 +1108,22 @@ export function AdminPanelSection() {
                 <div className="space-y-2.5 font-mono text-xs">
                   <div className="p-2.5 rounded bg-slate-800/60 border border-slate-700/50 flex justify-between items-center">
                     <div>
-                      <p className="text-white font-semibold">Deep Clean (3-Bed / 2-Bath)</p>
-                      <p className="text-[11px] text-slate-400">sarah.m@example.com · Downtown</p>
+                      <p className="text-white font-semibold">Deep Clean (3-BHK Residence)</p>
+                      <p className="text-[11px] text-slate-400">Sector 49B, Chandigarh</p>
                     </div>
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">NEW INQUIRY</span>
                   </div>
                   <div className="p-2.5 rounded bg-slate-800/60 border border-slate-700/50 flex justify-between items-center">
                     <div>
                       <p className="text-white font-semibold">Commercial Office Weekly</p>
-                      <p className="text-[11px] text-slate-400">facility@techhub.io · West End</p>
+                      <p className="text-[11px] text-slate-400">IT City, Mohali</p>
                     </div>
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">QUOTED</span>
                   </div>
                   <div className="p-2.5 rounded bg-slate-800/60 border border-slate-700/50 flex justify-between items-center">
                     <div>
-                      <p className="text-white font-semibold">Move-In Disinfection</p>
-                      <p className="text-[11px] text-slate-400">david.k@example.com · Suburbs</p>
+                      <p className="text-white font-semibold">Glass & Silicone Sealing</p>
+                      <p className="text-[11px] text-slate-400">VIP Road, Zirakpur</p>
                     </div>
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-brand-500/20 text-brand-300 border border-brand-500/30">BOOKED</span>
                   </div>
@@ -1133,15 +1133,15 @@ export function AdminPanelSection() {
               {activeTab === 'cms' && (
                 <div className="space-y-2.5 font-mono text-xs">
                   <div className="p-2.5 rounded bg-slate-800/60 border border-slate-700/50 flex justify-between items-center">
-                    <span className="text-white">Services: Deep Cleaning</span>
+                    <span className="text-white">Services: Glass & Deep Cleaning</span>
                     <span className="text-emerald-400 text-[11px]">Published (Mongoose)</span>
                   </div>
                   <div className="p-2.5 rounded bg-slate-800/60 border border-slate-700/50 flex justify-between items-center">
-                    <span className="text-white">Service Area: Downtown Metro</span>
+                    <span className="text-white">Service Area: Chandigarh Tricity</span>
                     <span className="text-emerald-400 text-[11px]">Published (Mongoose)</span>
                   </div>
                   <div className="p-2.5 rounded bg-slate-800/60 border border-slate-700/50 flex justify-between items-center">
-                    <span className="text-white">Blog: Seasonal Allergies Guide</span>
+                    <span className="text-white">Blog: Water Tank Hygiene Guide</span>
                     <span className="text-emerald-400 text-[11px]">Published (Mongoose)</span>
                   </div>
                 </div>
@@ -1851,7 +1851,7 @@ export function PricingPage() {
               {pg.commercialDesc || 'Flexible daily, weekly, or evening schedules for corporate offices, medical clinics, and retail storefronts. Includes custom scope, itemized invoicing, and dedicated supervisor.'}
             </p>
           </div>
-          <Link to="/get-a-quote?service=office-cleaning" className="btn btn-primary whitespace-nowrap shadow-lg">
+          <Link to="/get-a-quote?service=commercial-office-cleaning" className="btn btn-primary whitespace-nowrap shadow-lg">
             Request Commercial Walkthrough
           </Link>
         </div>
@@ -2477,10 +2477,12 @@ export function Gallery() {
   const st = useSettings();
   const pg = st.pagesContent?.galleryPage || defaultPagesContent.galleryPage;
   const { data, loading } = useApi('/public/gallery');
+  const { data: servicesApi } = useApi('/public/services');
   const [filter, setFilter] = useState('all');
   usePageMeta(`Project Gallery | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
 
   const items = data || [];
+  const serviceOptions = (servicesApi && servicesApi.length > 0 ? servicesApi : servicesData).map((s) => [s.slug, s.name]);
   const filtered = filter === 'all' ? items : items.filter((x) => x.serviceSlug === filter);
 
   return (
@@ -2493,15 +2495,7 @@ export function Gallery() {
       <div className="section">
         {/* Filters */}
         <div className="flex flex-wrap gap-2 mb-8 justify-center">
-          {[
-            ['all', 'All Projects'],
-            ['home-cleaning', 'Home Cleaning'],
-            ['deep-cleaning', 'Deep Cleaning'],
-            ['move-in-out-cleaning', 'Move-Out Cleans'],
-            ['office-cleaning', 'Commercial Offices'],
-            ['carpet-upholstery-cleaning', 'Carpet & Upholstery'],
-            ['window-glass-cleaning', 'Windows & Glass']
-          ].map(([k, label]) => (
+          {[['all', 'All Projects'], ...serviceOptions].map(([k, label]) => (
             <button
               key={k}
               onClick={() => setFilter(k)}

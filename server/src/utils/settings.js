@@ -45,9 +45,9 @@ export async function getSettings() {
     s.serviceLocationsNote = 'Serving Chandigarh, Mohali, Zirakpur, Kharar & Derabassi';
     s.openingHours = 'Mon - Sun: 7:30 AM - 8:00 PM';
     s.mapEmbedUrl = DEFAULT_MAP_EMBED;
-    s.logo = '/images/logo.svg';
+    s.logo = '/images/ritesh-logo.png';
     s.logoAlt = 'Ritesh Cleaning Service logo';
-    s.favicon = '/images/logo.svg';
+    s.favicon = '/favicon.png';
     s.footerDescription = 'Professional residential, commercial, glass cleaning & sealing, and water tank cleaning specialists serving Chandigarh, Mohali, Zirakpur, Kharar & Derabassi.';
     s.footerBadge = 'Verified Local Service · Sector 49B, Chandigarh';
     s.defaultOgImage = '/images/hero-home.jpg';
@@ -88,7 +88,7 @@ export async function getSettings() {
     dirty = true;
   }
 
-  if (!s.favicon) { s.favicon = s.logo || '/images/logo.svg'; dirty = true; }
+  if (!s.favicon) { s.favicon = '/favicon.png'; dirty = true; }
   if (!s.contentVersion) { s.contentVersion = 1; dirty = true; }
 
   if (dirty) await s.save();

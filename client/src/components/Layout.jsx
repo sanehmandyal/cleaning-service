@@ -16,7 +16,6 @@ const nav = [
   ['/blog', 'Blog'],
   ['/about', 'About'],
   ['/contact', 'Contact'],
-  ['/admin', 'Admin'],
 ];
 
 const waLink = (n) => {
@@ -65,7 +64,10 @@ export default function Layout() {
 
   // Dynamically sync Favicon from admin settings across all devices
   useEffect(() => {
-    const fav = resolveImageUrl(st.favicon || st.logo || '/images/ritesh-logo.svg');
+    const rawFav = !st.favicon || st.favicon === '/images/logo.svg' || st.favicon === '/images/ritesh-logo.svg'
+      ? '/favicon.png'
+      : st.favicon;
+    const fav = resolveImageUrl(rawFav);
     if (!fav) return;
     let link = document.querySelector("link[rel~='icon']");
     if (!link) {
@@ -77,7 +79,7 @@ export default function Layout() {
   }, [st.favicon, st.logo]);
 
   const track = (name) => window.gtag?.('event', name);
-  const logoSrc = resolveImageUrl(st.logo === '/images/logo.svg' || !st.logo ? '/images/ritesh-logo.svg' : st.logo);
+  const logoSrc = resolveImageUrl(st.logo === '/images/logo.svg' || !st.logo ? '/images/ritesh-logo.png' : st.logo);
 
   return (
     <SettingsCtx.Provider value={st}>
@@ -87,7 +89,7 @@ export default function Layout() {
       <header className="sticky top-0 z-40 border-b border-teal-100/80 bg-white/75 backdrop-blur-xl shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
-            <img src={logoSrc} alt={st.logoAlt || st.businessName || 'Ritesh Cleaning Service'} className="h-9 w-auto max-w-[210px] object-contain" />
+            <img src={logoSrc} alt={st.logoAlt || st.businessName || 'Ritesh Cleaning Service'} className="h-12 w-auto max-w-[210px] object-contain" />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-5 lg:gap-6 md:flex">
             {nav.map(([to, l]) => (
@@ -141,7 +143,7 @@ export default function Layout() {
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <img src={logoSrc} alt={st.logoAlt || st.businessName} className="h-9 w-auto max-w-[210px] object-contain brightness-0 invert" />
+              <img src={logoSrc} alt={st.logoAlt || st.businessName} className="h-14 w-auto max-w-[210px] object-contain rounded-full shadow-sm" />
             </div>
             <p className="text-sm text-slate-300/90 leading-relaxed">{st.footerDescription || st.businessDescription || st.tagline}</p>
             {st.footerBadge && (

@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import multer from 'multer';
 import path from 'path';
 import rateLimit from 'express-rate-limit';
+import { z } from 'zod';
 import {
   User,
   Service,
@@ -175,11 +176,41 @@ admin.get('/enquiries-export.csv', requireAuth(['admin']), wrap(async (_q, res) 
   res.type('text/csv').send([head.join(','), ...rows.map((r) => head.map((h) => esc(r[h])).join(','))].join('\n'));
 }));
 
+const optStr = (max) => z.string().trim().max(max).nullish();
+const settingsUpdateSchema = z.object({
+  businessName: optStr(160),
+  tagline: optStr(300),
+  businessDescription: optStr(1500),
+  phone: optStr(40),
+  whatsapp: optStr(40),
+  email: optStr(200),
+  addressLine: optStr(300),
+  serviceLocationsNote: optStr(300),
+  openingHours: optStr(160),
+  mapEmbedUrl: optStr(1000),
+  logo: optStr(500),
+  logoAlt: optStr(240),
+  favicon: optStr(500),
+  footerDescription: optStr(1000),
+  footerBadge: optStr(200),
+  copyrightText: optStr(300),
+  defaultOgImage: optStr(500),
+  homeMetaTitle: optStr(160),
+  homeMetaDescription: optStr(320),
+  social: z.record(optStr(500)).nullish(),
+  analytics: z.object({
+    ga4Id: optStr(40),
+    gscVerification: optStr(200),
+  }).partial().nullish(),
+  homeContent: z.record(z.unknown()).nullish(),
+  aboutContent: z.record(z.unknown()).nullish(),
+  pagesContent: z.record(z.unknown()).nullish(),
+});
+
 // ---- settings & dynamic homepage/about/pages sections ----
 admin.get('/settings', wrap(async (_q, res) => res.json(await getSettings())));
-admin.put('/settings', requireAuth(['admin']), wrap(async (q, res) => {
-  const b = { ...q.body };
-  delete b._id; delete b.key; delete b.__v; delete b.createdAt; delete b.updatedAt; delete b.contentVersion;
+admin.put('/settings', requireAuth(['admin']), validate(settingsUpdateSchema), wrap(async (q, res) => {
+  const b = q.body;
   const current = await getSettings();
   const merged = {
     ...b,

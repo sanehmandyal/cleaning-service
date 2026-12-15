@@ -1,6 +1,7 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
-import { Missing } from './components/Shared.jsx';
+import { Missing, Loading } from './components/Shared.jsx';
 import {
   Home,
   Services,
@@ -20,22 +21,20 @@ import {
   PrivacyPolicyPage,
   TermsConditionsPage,
 } from './pages/Public.jsx';
-import { Login, AdminLayout, Dashboard, SeoAudit, Resource, Enquiries, Settings, SectionsEditor, PagesEditor, MediaLibrary, resourceNames } from './admin/Admin.jsx';
+
+const AdminRoutes = lazy(() => import('./admin/Admin.jsx'));
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/admin/login" element={<Login />} />
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<Dashboard />} />
-        <Route path="sections" element={<SectionsEditor />} />
-        <Route path="pages" element={<PagesEditor />} />
-        <Route path="media" element={<MediaLibrary />} />
-        <Route path="enquiries" element={<Enquiries />} />
-        <Route path="seo" element={<SeoAudit />} />
-        <Route path="settings" element={<Settings />} />
-        {resourceNames.map((n) => <Route key={n} path={n} element={<Resource name={n} />} />)}
-      </Route>
+      <Route
+        path="/admin/*"
+        element={
+          <Suspense fallback={<Loading />}>
+            <AdminRoutes />
+          </Suspense>
+        }
+      />
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<AboutPage />} />

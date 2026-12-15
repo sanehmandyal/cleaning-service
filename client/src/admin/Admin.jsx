@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Link, NavLink, Outlet, useNavigate, Navigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate, Navigate, Routes, Route } from 'react-router-dom';
 import {
   Eye,
   EyeOff,
@@ -228,7 +228,7 @@ const RES = {
       ['image', 'Image *', 'image', 'gallery'],
       ['alt', 'Alt text (required) *'],
       ['caption', 'Caption'],
-      ['serviceSlug', 'Service slug (e.g. home-cleaning, deep-cleaning, window-glass-cleaning)'],
+      ['serviceSlug', 'Service slug (e.g. glass-cleaning-services, deep-cleaning, water-tank-cleaning)'],
       ['areaSlug', 'Area slug'],
       ['status', 'Status', 'select', STATUS],
     ],
@@ -2554,3 +2554,22 @@ export function Settings() {
 }
 
 export const resourceNames = Object.keys(RES);
+
+export default function AdminRoutes() {
+  return (
+    <Routes>
+      <Route path="login" element={<Login />} />
+      <Route element={<AdminLayout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="sections" element={<SectionsEditor />} />
+        <Route path="pages" element={<PagesEditor />} />
+        <Route path="media" element={<MediaLibrary />} />
+        <Route path="enquiries" element={<Enquiries />} />
+        <Route path="seo" element={<SeoAudit />} />
+        <Route path="settings" element={<Settings />} />
+        {resourceNames.map((n) => <Route key={n} path={n} element={<Resource name={n} />} />)}
+        <Route path="*" element={<Navigate to="/admin" replace />} />
+      </Route>
+    </Routes>
+  );
+}
