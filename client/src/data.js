@@ -277,35 +277,6 @@ const defaultAboutContent = {
   ],
 };
 
-const defaultSettings = {
-  businessName: 'SparkleClean Pro',
-  tagline: 'Premium Residential & Commercial Cleaning Services',
-  businessDescription: 'Top-rated, bonded & insured cleaning specialists delivering spotless residential, deep cleaning, move-in/out, and commercial office care.',
-  phone: '+1 (800) 555-0199',
-  whatsapp: '+18005550199',
-  email: 'contact@sparklecleanpro.com',
-  addressLine: 'Greater Metropolitan Area & Surrounding Suburbs',
-  serviceLocationsNote: 'Serving Downtown Metro, Westside Suburbs, North Tech Corridor & South Bay',
-  openingHours: 'Mon - Sat: 7:30 AM - 7:00 PM | Sun: 9:00 AM - 4:00 PM',
-  logo: '/images/logo.svg',
-  logoAlt: 'SparkleClean Pro logo',
-  favicon: '/images/logo.svg',
-  footerDescription: 'Licensed, bonded, and eco-certified residential and commercial cleaning teams committed to spotless spaces across every neighborhood.',
-  footerBadge: 'Licensed, Bonded & Insured',
-  defaultOgImage: '/images/hero-home.jpg',
-  homeMetaTitle: 'SparkleClean Pro | Trusted Home & Commercial Cleaning Services',
-  homeMetaDescription: 'Top-rated, bonded & insured cleaning professionals. Residential, deep cleaning, move-in/out, and commercial cleaning with our 100% satisfaction guarantee.',
-  social: {
-    facebook: 'https://facebook.com',
-    instagram: 'https://instagram.com',
-    linkedin: 'https://linkedin.com',
-    googleBusiness: 'https://maps.google.com',
-  },
-  homeContent: defaultHomeContent,
-  aboutContent: defaultAboutContent,
-  pagesContent: defaultPagesContent,
-};
-
 const servicesData = [
   {
     slug: 'home-cleaning',
@@ -805,6 +776,35 @@ const defaultPagesContent = {
       { heading: '5. Liability & Breakage', body: 'SparkleClean Pro is fully bonded and insured. In the rare event of accidental property damage caused by our staff, notice must be given within 24 hours. Our insurance covers certified claims subject to standard policy conditions.' },
     ],
   },
+};
+
+const defaultSettings = {
+  businessName: 'SparkleClean Pro',
+  tagline: 'Premium Residential & Commercial Cleaning Services',
+  businessDescription: 'Top-rated, bonded & insured cleaning specialists delivering spotless residential, deep cleaning, move-in/out, and commercial office care.',
+  phone: '+1 (800) 555-0199',
+  whatsapp: '+18005550199',
+  email: 'contact@sparklecleanpro.com',
+  addressLine: 'Greater Metropolitan Area & Surrounding Suburbs',
+  serviceLocationsNote: 'Serving Downtown Metro, Westside Suburbs, North Tech Corridor & South Bay',
+  openingHours: 'Mon - Sat: 7:30 AM - 7:00 PM | Sun: 9:00 AM - 4:00 PM',
+  logo: '/images/logo.svg',
+  logoAlt: 'SparkleClean Pro logo',
+  favicon: '/images/logo.svg',
+  footerDescription: 'Licensed, bonded, and eco-certified residential and commercial cleaning teams committed to spotless spaces across every neighborhood.',
+  footerBadge: 'Licensed, Bonded & Insured',
+  defaultOgImage: '/images/hero-home.jpg',
+  homeMetaTitle: 'SparkleClean Pro | Trusted Home & Commercial Cleaning Services',
+  homeMetaDescription: 'Top-rated, bonded & insured cleaning professionals. Residential, deep cleaning, move-in/out, and commercial cleaning with our 100% satisfaction guarantee.',
+  social: {
+    facebook: 'https://facebook.com',
+    instagram: 'https://instagram.com',
+    linkedin: 'https://linkedin.com',
+    googleBusiness: 'https://maps.google.com',
+  },
+  homeContent: defaultHomeContent,
+  aboutContent: defaultAboutContent,
+  pagesContent: defaultPagesContent,
 };
 
 export { defaultSettings, defaultHomeContent, defaultAboutContent, defaultPagesContent, servicesData, areasData, blogData };
