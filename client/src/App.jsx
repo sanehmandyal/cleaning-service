@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useParams } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import { Missing, Loading } from './components/Shared.jsx';
 import {
@@ -24,6 +24,11 @@ import {
 
 const AdminRoutes = lazy(() => import('./admin/Admin.jsx'));
 
+function LegacyLocationRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={`/locations/${slug}`} replace />;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -45,7 +50,7 @@ export default function App() {
         <Route path="/locations" element={<Areas />} />
         <Route path="/locations/:slug" element={<AreaDetail />} />
         <Route path="/service-areas" element={<Navigate to="/locations" replace />} />
-        <Route path="/service-areas/:slug" element={<AreaDetail />} />
+        <Route path="/service-areas/:slug" element={<LegacyLocationRedirect />} />
         <Route path="/blog" element={<Blog />} />
         <Route path="/blog/:slug" element={<BlogPost />} />
         <Route path="/gallery" element={<Gallery />} />

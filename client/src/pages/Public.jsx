@@ -41,6 +41,29 @@ import { useSettings } from '../components/Layout.jsx';
 import { Loading, Missing, Breadcrumbs, Faqs, Checklist, Paragraphs, Img, SmartImage, EnquiryForm, StarRating } from '../components/Shared.jsx';
 import { servicesData, areasData, blogData, defaultHomeContent, defaultAboutContent, defaultPagesContent } from '../data.js';
 
+const getSiteOrigin = () => (typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app');
+
+const buildBreadcrumbSchema = (origin, items) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map(([path, name], i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name,
+    item: path ? `${origin}${path}` : `${origin}${typeof window !== 'undefined' ? window.location.pathname : ''}`,
+  })),
+});
+
+const buildWebPageSchema = (origin, name, description, path) => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name,
+  description: description || '',
+  url: `${origin}${path}`,
+  isPartOf: { '@id': `${origin}/#website` },
+  about: { '@id': `${origin}/#localbusiness` },
+});
+
 export const Hero = ({ h1, sub, badge, bgImage, bgAlt, objectPosition = 'center 25%', children }) => (
   <section className="relative overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-teal-800 text-white py-14 sm:py-20">
     {bgImage ? (
@@ -1349,8 +1372,11 @@ export function Home() {
           name: brand,
           description: st.businessDescription || st.tagline,
           url: `${origin}/`,
+          logo: `${origin}/images/ritesh-logo.png`,
+          image: `${origin}/images/hero-home.jpg`,
           telephone: st.phone || '8264495171',
           email: st.email || 'contact@riteshcleaning.in',
+          openingHours: st.openingHours || 'Mo-Su 07:30-20:00',
           address: {
             '@type': 'PostalAddress',
             streetAddress: st.addressLine || 'Pushpa Complex, Sector 49B, House No. 1161, Chandigarh',
@@ -1662,7 +1688,15 @@ export function AboutPage() {
   const equipmentItems = Array.isArray(ab.equipmentItems) && ab.equipmentItems.length > 0
     ? ab.equipmentItems
     : defaultAboutContent.equipmentItems;
-  usePageMeta(`About ${st.businessName || 'Ritesh Cleaning Service'}`, ab.heroSubtitle || 'Learn about Ritesh Cleaning Service in Chandigarh Sector 49B and our glass, water tank, home and commercial cleaning services.');
+  const abTitle = `About ${st.businessName || 'Ritesh Cleaning Service'}`;
+  const abDesc = ab.heroSubtitle || 'Learn about Ritesh Cleaning Service in Chandigarh Sector 49B and our glass, water tank, home and commercial cleaning services.';
+  const origin = getSiteOrigin();
+  usePageMeta(abTitle, abDesc, {
+    schemas: [
+      buildWebPageSchema(origin, abTitle, abDesc, '/about'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/about', 'About Us']]),
+    ],
+  });
 
   return (
     <>
@@ -1786,7 +1820,14 @@ export function PricingPage() {
   const st = useSettings();
   const pg = st.pagesContent?.pricingPage || defaultPagesContent.pricingPage;
   const plans = Array.isArray(pg.plans) && pg.plans.length > 0 ? pg.plans : defaultPagesContent.pricingPage.plans;
-  usePageMeta(`Packages & Quotations | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
+  const prTitle = `Packages & Quotations | ${st.businessName || 'Ritesh Cleaning Service'}`;
+  const origin = getSiteOrigin();
+  usePageMeta(prTitle, pg.heroSubtitle, {
+    schemas: [
+      buildWebPageSchema(origin, prTitle, pg.heroSubtitle, '/pricing'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/pricing', 'Packages & Quotations']]),
+    ],
+  });
 
   return (
     <>
@@ -1925,7 +1966,14 @@ export function PricingPage() {
 export function WhyChooseUsPage() {
   const st = useSettings();
   const pg = st.pagesContent?.whyChooseUsPage || defaultPagesContent.whyChooseUsPage;
-  usePageMeta(`Why Choose Us | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
+  const wcuTitle = `Why Choose Us | ${st.businessName || 'Ritesh Cleaning Service'}`;
+  const origin = getSiteOrigin();
+  usePageMeta(wcuTitle, pg.heroSubtitle, {
+    schemas: [
+      buildWebPageSchema(origin, wcuTitle, pg.heroSubtitle, '/why-choose-us'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/why-choose-us', 'Why Choose Us']]),
+    ],
+  });
 
   return (
     <>
@@ -2075,7 +2123,14 @@ export function Services() {
   const pg = st.pagesContent?.servicesPage || defaultPagesContent.servicesPage;
   const { data, loading } = useApi('/public/services');
   const [cat, setCat] = useState('all');
-  usePageMeta(`Cleaning Services | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
+  const svTitle = `Cleaning Services | ${st.businessName || 'Ritesh Cleaning Service'}`;
+  const origin = getSiteOrigin();
+  usePageMeta(svTitle, pg.heroSubtitle, {
+    schemas: [
+      buildWebPageSchema(origin, svTitle, pg.heroSubtitle, '/services'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/services', 'Services']]),
+    ],
+  });
 
   const servicesList = (data && data.length > 0) ? data : servicesData;
   const filtered = servicesList.filter((s) => (cat === 'all' ? true : s.category === cat));
@@ -2130,6 +2185,8 @@ export function ServiceDetail() {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app';
   const serviceSchemas = s
     ? [
+        buildWebPageSchema(origin, s.metaTitle || `${s.name} | Ritesh Cleaning Service`, s.metaDescription || s.summary, `/services/${s.slug}`),
+        buildBreadcrumbSchema(origin, [['/', 'Home'], ['/services', 'Services'], [`/services/${s.slug}`, s.name]]),
         {
           '@context': 'https://schema.org',
           '@type': 'Service',
@@ -2151,6 +2208,7 @@ export function ServiceDetail() {
   usePageMeta(s?.metaTitle || (s && `${s.name} | Ritesh Cleaning Service`), s?.metaDescription || s?.summary, {
     canonical: s?.canonicalUrl || `${origin}/services/${slug}`,
     noindex: !!s?.noindex,
+    keywords: [s?.focusKeyword, ...(s?.secondaryKeywords || [])].filter(Boolean).join(', '),
     ogTitle: s?.ogTitle || s?.metaTitle,
     ogDescription: s?.ogDescription || s?.metaDescription || s?.summary,
     ogImage: s?.ogImage || s?.heroImage,
@@ -2304,7 +2362,14 @@ export function Areas() {
   const pg = st.pagesContent?.areasPage || defaultPagesContent.areasPage;
   const { data, loading } = useApi('/public/areas');
   const areasList = (data && data.length > 0) ? data : areasData;
-  usePageMeta(`Chandigarh Tricity Service Locations | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
+  const locListTitle = `Chandigarh Tricity Service Locations | ${st.businessName || 'Ritesh Cleaning Service'}`;
+  const origin = getSiteOrigin();
+  usePageMeta(locListTitle, pg.heroSubtitle, {
+    schemas: [
+      buildWebPageSchema(origin, locListTitle, pg.heroSubtitle, '/locations'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/locations', 'Locations']]),
+    ],
+  });
 
   return (
     <>
@@ -2362,6 +2427,8 @@ export function AreaDetail() {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app';
   const locSchemas = a
     ? [
+        buildWebPageSchema(origin, a.metaTitle || `Cleaning Services in ${a.name} | Ritesh Cleaning Service`, a.metaDescription || a.intro, `/locations/${a.slug}`),
+        buildBreadcrumbSchema(origin, [['/', 'Home'], ['/locations', 'Locations'], [`/locations/${a.slug}`, a.name]]),
         {
           '@context': 'https://schema.org',
           '@type': 'Service',
@@ -2380,6 +2447,7 @@ export function AreaDetail() {
   usePageMeta(a?.metaTitle || (a && `Cleaning Services in ${a.name} | Ritesh Cleaning Service`), a?.metaDescription || a?.intro, {
     canonical: a?.canonicalUrl || `${origin}/locations/${slug}`,
     noindex: !!a?.noindex,
+    keywords: [a?.focusKeyword, ...(a?.secondaryKeywords || [])].filter(Boolean).join(', '),
     ogTitle: a?.ogTitle || a?.metaTitle,
     ogDescription: a?.ogDescription || a?.metaDescription || a?.intro,
     ogImage: a?.ogImage || a?.heroImage,
@@ -2479,7 +2547,14 @@ export function Gallery() {
   const { data, loading } = useApi('/public/gallery');
   const { data: servicesApi } = useApi('/public/services');
   const [filter, setFilter] = useState('all');
-  usePageMeta(`Project Gallery | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
+  const galTitle = `Project Gallery | ${st.businessName || 'Ritesh Cleaning Service'}`;
+  const origin = getSiteOrigin();
+  usePageMeta(galTitle, pg.heroSubtitle, {
+    schemas: [
+      buildWebPageSchema(origin, galTitle, pg.heroSubtitle, '/gallery'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/gallery', 'Gallery']]),
+    ],
+  });
 
   const items = data || [];
   const serviceOptions = (servicesApi && servicesApi.length > 0 ? servicesApi : servicesData).map((s) => [s.slug, s.name]);
@@ -2548,7 +2623,14 @@ export function Reviews() {
   const st = useSettings();
   const pg = st.pagesContent?.reviewsPage || defaultPagesContent.reviewsPage;
   const { data, loading } = useApi('/public/testimonials');
-  usePageMeta(`Client Reviews | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
+  const revTitle = `Client Reviews | ${st.businessName || 'Ritesh Cleaning Service'}`;
+  const origin = getSiteOrigin();
+  usePageMeta(revTitle, pg.heroSubtitle, {
+    schemas: [
+      buildWebPageSchema(origin, revTitle, pg.heroSubtitle, '/reviews'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/reviews', 'Reviews']]),
+    ],
+  });
 
   return (
     <>
@@ -2629,7 +2711,14 @@ export function Blog() {
   const pg = st.pagesContent?.blogPage || defaultPagesContent.blogPage;
   const { data, loading } = useApi('/public/blog');
   const blogList = (data && data.length > 0) ? data : blogData;
-  usePageMeta(`Cleaning Guides | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
+  const blogTitle = `Cleaning Guides | ${st.businessName || 'Ritesh Cleaning Service'}`;
+  const origin = getSiteOrigin();
+  usePageMeta(blogTitle, pg.heroSubtitle, {
+    schemas: [
+      buildWebPageSchema(origin, blogTitle, pg.heroSubtitle, '/blog'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/blog', 'Blog']]),
+    ],
+  });
 
   return (
     <>
@@ -2686,15 +2775,23 @@ export function BlogPost() {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app';
   const blogSchema = p
     ? [
+        buildWebPageSchema(origin, p.metaTitle || p.title, p.metaDescription || p.excerpt, `/blog/${p.slug}`),
+        buildBreadcrumbSchema(origin, [['/', 'Home'], ['/blog', 'Blog'], [`/blog/${p.slug}`, p.title]]),
         {
           '@context': 'https://schema.org',
           '@type': 'BlogPosting',
           headline: p.title,
           description: p.metaDescription || p.excerpt,
-          image: p.heroImage ? `${origin}${p.heroImage}` : undefined,
+          image: p.heroImage ? (p.heroImage.startsWith('http') ? p.heroImage : `${origin}${p.heroImage}`) : undefined,
           datePublished: p.publishedAt,
           dateModified: p.updatedAt || p.publishedAt,
           author: { '@type': 'Organization', name: p.author || 'Ritesh Cleaning Service' },
+          publisher: {
+            '@type': 'Organization',
+            '@id': `${origin}/#localbusiness`,
+            name: 'Ritesh Cleaning Service',
+            logo: { '@type': 'ImageObject', url: `${origin}/images/ritesh-logo.png` },
+          },
           mainEntityOfPage: p.canonicalUrl || `${origin}/blog/${p.slug}`,
         },
       ]
@@ -2702,10 +2799,13 @@ export function BlogPost() {
   usePageMeta(p?.metaTitle || p?.title, p?.metaDescription || p?.excerpt, {
     canonical: p?.canonicalUrl || `${origin}/blog/${slug}`,
     noindex: !!p?.noindex,
+    keywords: [p?.focusKeyword, ...(p?.secondaryKeywords || [])].filter(Boolean).join(', '),
     ogTitle: p?.ogTitle || p?.metaTitle || p?.title,
     ogDescription: p?.ogDescription || p?.metaDescription || p?.excerpt,
     ogImage: p?.ogImage || p?.heroImage,
     ogType: 'article',
+    publishedAt: p?.publishedAt,
+    updatedAt: p?.updatedAt,
     schemas: blogSchema,
   });
 
@@ -2762,8 +2862,12 @@ export function FaqsPage() {
     ? pg.generalFaqs
     : defaultPagesContent.faqsPage.generalFaqs;
 
-  usePageMeta(`FAQs | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle, {
+  const faqTitle = `FAQs | ${st.businessName || 'Ritesh Cleaning Service'}`;
+  const origin = getSiteOrigin();
+  usePageMeta(faqTitle, pg.heroSubtitle, {
     schemas: [
+      buildWebPageSchema(origin, faqTitle, pg.heroSubtitle, '/faqs'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/faqs', 'FAQs']]),
       {
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
@@ -2803,7 +2907,14 @@ export function Contact() {
   const { data: svcs } = useApi('/public/services');
   const s = useSettings();
   const pg = s.pagesContent?.contactPage || defaultPagesContent.contactPage;
-  usePageMeta(`Contact ${s.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
+  const contactTitle = `Contact ${s.businessName || 'Ritesh Cleaning Service'}`;
+  const origin = getSiteOrigin();
+  usePageMeta(contactTitle, pg.heroSubtitle, {
+    schemas: [
+      buildWebPageSchema(origin, contactTitle, pg.heroSubtitle, '/contact'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/contact', 'Contact']]),
+    ],
+  });
 
   return (
     <>
@@ -2860,7 +2971,14 @@ export function FormPage({ type }) {
     ? (st.pagesContent?.bookingPage || defaultPagesContent.bookingPage)
     : (st.pagesContent?.quotePage || defaultPagesContent.quotePage);
 
-  usePageMeta(pg.heroTitle, pg.heroSubtitle);
+  const formPath = type === 'booking' ? '/book-cleaning' : '/get-a-quote';
+  const origin = getSiteOrigin();
+  usePageMeta(pg.heroTitle, pg.heroSubtitle, {
+    schemas: [
+      buildWebPageSchema(origin, pg.heroTitle, pg.heroSubtitle, formPath),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], [formPath, pg.heroTitle || (type === 'booking' ? 'Book Cleaning' : 'Get a Quote')]]),
+    ],
+  });
 
   return (
     <>
@@ -2881,7 +2999,14 @@ export function PrivacyPolicyPage() {
   const st = useSettings();
   const pg = st.pagesContent?.privacyPage || defaultPagesContent.privacyPage;
   const sections = Array.isArray(pg.sections) && pg.sections.length > 0 ? pg.sections : defaultPagesContent.privacyPage.sections;
-  usePageMeta(`Privacy Policy | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
+  const privTitle = `Privacy Policy | ${st.businessName || 'Ritesh Cleaning Service'}`;
+  const origin = getSiteOrigin();
+  usePageMeta(privTitle, pg.heroSubtitle, {
+    schemas: [
+      buildWebPageSchema(origin, privTitle, pg.heroSubtitle, '/privacy-policy'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/privacy-policy', 'Privacy Policy']]),
+    ],
+  });
 
   return (
     <>
@@ -2902,7 +3027,14 @@ export function TermsConditionsPage() {
   const st = useSettings();
   const pg = st.pagesContent?.termsPage || defaultPagesContent.termsPage;
   const sections = Array.isArray(pg.sections) && pg.sections.length > 0 ? pg.sections : defaultPagesContent.termsPage.sections;
-  usePageMeta(`Terms & Conditions | ${st.businessName || 'Ritesh Cleaning Service'}`, pg.heroSubtitle);
+  const termsTitle = `Terms & Conditions | ${st.businessName || 'Ritesh Cleaning Service'}`;
+  const origin = getSiteOrigin();
+  usePageMeta(termsTitle, pg.heroSubtitle, {
+    schemas: [
+      buildWebPageSchema(origin, termsTitle, pg.heroSubtitle, '/terms-and-conditions'),
+      buildBreadcrumbSchema(origin, [['/', 'Home'], ['/terms-and-conditions', 'Terms & Conditions']]),
+    ],
+  });
 
   return (
     <>

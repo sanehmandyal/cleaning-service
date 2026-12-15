@@ -92,35 +92,67 @@ function absUrl(val, origin) {
   return `${origin}${val.startsWith('/') ? '' : '/'}${val}`;
 }
 
+function normalizeCanonical(url) {
+  if (!url) return '';
+  try {
+    const u = new URL(url);
+    const path = u.pathname.length > 1 ? u.pathname.replace(/\/+$/, '') : '/';
+    return `${u.origin}${path}`;
+  } catch {
+    return url;
+  }
+}
+
 export function usePageMeta(title, description, opts = {}) {
-  const { canonical, noindex = false, ogTitle, ogDescription, ogImage, ogType = 'website', schemas = [] } = opts || {};
+  const {
+    canonical,
+    noindex = false,
+    ogTitle,
+    ogDescription,
+    ogImage,
+    ogType = 'website',
+    keywords = '',
+    publishedAt,
+    updatedAt,
+    schemas = [],
+  } = opts || {};
 
   useEffect(() => {
     const origin = (typeof window !== 'undefined' && window.location.origin) ? window.location.origin : DEFAULT_SITE_URL;
     const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
-    const resolvedCanonical = canonical || `${origin}${pathname}`;
+    const resolvedCanonical = normalizeCanonical(canonical || `${origin}${pathname}`);
     const resolvedTitle = title || 'Ritesh Cleaning Service | Chandigarh Tricity';
     const resolvedDesc = description || '';
     const resolvedOgImg = absUrl(ogImage || '/images/hero-home.jpg', origin);
 
     document.title = resolvedTitle;
     if (resolvedDesc) setMetaTag('name', 'description', resolvedDesc);
-    setMetaTag('name', 'robots', noindex ? 'noindex,nofollow' : 'index,follow');
+    if (keywords) setMetaTag('name', 'keywords', keywords);
+    setMetaTag(
+      'name',
+      'robots',
+      noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'
+    );
 
-    let canLink = document.querySelector('link[rel="canonical"]');
-    if (!canLink) {
-      canLink = document.createElement('link');
+    const existingCan = document.querySelector('link[rel="canonical"]');
+    if (noindex) {
+      if (existingCan) existingCan.remove();
+    } else {
+      const canLink = existingCan || document.createElement('link');
       canLink.rel = 'canonical';
-      document.head.appendChild(canLink);
+      canLink.href = resolvedCanonical;
+      if (!existingCan) document.head.appendChild(canLink);
     }
-    canLink.href = resolvedCanonical;
 
+    setMetaTag('property', 'og:locale', 'en_IN');
     setMetaTag('property', 'og:site_name', 'Ritesh Cleaning Service');
     setMetaTag('property', 'og:title', ogTitle || resolvedTitle);
     if (ogDescription || resolvedDesc) setMetaTag('property', 'og:description', ogDescription || resolvedDesc);
     setMetaTag('property', 'og:type', ogType);
     setMetaTag('property', 'og:url', resolvedCanonical);
     if (resolvedOgImg) setMetaTag('property', 'og:image', resolvedOgImg);
+    if (ogType === 'article' && publishedAt) setMetaTag('property', 'article:published_time', new Date(publishedAt).toISOString());
+    if (ogType === 'article' && (updatedAt || publishedAt)) setMetaTag('property', 'article:modified_time', new Date(updatedAt || publishedAt).toISOString());
 
     setMetaTag('name', 'twitter:card', 'summary_large_image');
     setMetaTag('name', 'twitter:title', ogTitle || resolvedTitle);
@@ -136,5 +168,5 @@ export function usePageMeta(title, description, opts = {}) {
       sc.textContent = JSON.stringify(schema);
       document.head.appendChild(sc);
     }
-  }, [title, description, canonical, noindex, ogTitle, ogDescription, ogImage, ogType, JSON.stringify(schemas)]);
+  }, [title, description, canonical, noindex, ogTitle, ogDescription, ogImage, ogType, keywords, publishedAt, updatedAt, JSON.stringify(schemas)]);
 }

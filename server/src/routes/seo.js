@@ -129,7 +129,12 @@ async function resolvePage(p, s) {
         datePublished: d.publishedAt,
         dateModified: d.updatedAt,
         author: { '@type': 'Organization', name: d.author || brand },
-        publisher: { '@id': `${base}/#localbusiness` },
+        publisher: {
+          '@type': 'Organization',
+          '@id': `${base}/#localbusiness`,
+          name: brand,
+          logo: { '@type': 'ImageObject', url: `${base}/images/ritesh-logo.png` },
+        },
         mainEntityOfPage: page.canonical,
       });
     }
@@ -207,8 +212,8 @@ export async function renderHtml(req, template) {
     `<title>${esc(r.title)}</title>`,
     fav && `<link rel="icon" href="${esc(fav.startsWith('http') ? fav : base + fav)}">`,
     r.desc && `<meta name="description" content="${esc(r.desc)}">`,
-    r.canonical && `<link rel="canonical" href="${esc(r.canonical)}">`,
-    noindex ? '<meta name="robots" content="noindex,nofollow">' : '<meta name="robots" content="index,follow">',
+    r.canonical && !noindex && `<link rel="canonical" href="${esc(r.canonical)}">`,
+    noindex ? '<meta name="robots" content="noindex,nofollow">' : '<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">',
     `<meta property="og:site_name" content="${esc(s.businessName || 'Ritesh Cleaning Service')}">`,
     `<meta property="og:title" content="${esc(r.ogTitle || r.title)}">`,
     (r.ogDescription || r.desc) && `<meta property="og:description" content="${esc(r.ogDescription || r.desc)}">`,
