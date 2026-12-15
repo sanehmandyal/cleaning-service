@@ -92,8 +92,16 @@ export default function Layout() {
       </a>
       <header className="sticky top-0 z-40 border-b border-teal-100/80 bg-white/75 backdrop-blur-xl shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
-            <img src={logoSrc} alt={st.logoAlt || st.businessName || 'Ritesh Cleaning Service'} className="h-12 w-auto max-w-[210px] object-contain" />
+          <Link to="/" className="flex items-center gap-2.5 shrink-0" onClick={() => setOpen(false)}>
+            <img src={logoSrc} alt={st.logoAlt || st.businessName || 'Ritesh Cleaning Service'} className="h-11 w-11 sm:h-12 sm:w-12 rounded-full object-contain shrink-0" />
+            <div className="leading-tight">
+              <span className="block text-sm sm:text-lg font-extrabold tracking-tight text-navy-900">
+                Ritesh <span className="text-brand">Cleaning Service</span>
+              </span>
+              <span className="hidden sm:block text-[10px] font-bold uppercase tracking-[0.14em] text-teal-700">
+                Clean Home... Happy Home...
+              </span>
+            </div>
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-5 lg:gap-6 md:flex">
             {nav.map(([to, l]) => (
@@ -146,8 +154,16 @@ export default function Layout() {
       <footer className={`bg-gradient-to-br from-navy-950 via-navy-900 to-teal-950 text-slate-300 ${(st.phone || st.whatsapp) ? 'pb-24 md:pb-0' : ''}`}>
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <img src={logoSrc} alt={st.logoAlt || st.businessName} className="h-14 w-auto max-w-[210px] object-contain rounded-full shadow-sm" />
+            <div className="flex items-center gap-3">
+              <img src={logoSrc} alt={st.logoAlt || st.businessName} className="h-14 w-14 rounded-full object-contain shadow-sm shrink-0" />
+              <div className="leading-tight">
+                <span className="block text-base sm:text-lg font-extrabold tracking-tight text-white">
+                  Ritesh <span className="text-teal-300">Cleaning Service</span>
+                </span>
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-teal-200/80">
+                  Clean Home... Happy Home...
+                </span>
+              </div>
             </div>
             <p className="text-sm text-slate-300/90 leading-relaxed">{st.footerDescription || st.businessDescription || st.tagline}</p>
             {st.footerBadge && (
