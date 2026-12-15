@@ -79,7 +79,11 @@ export default function Layout() {
   }, [st.favicon, st.logo]);
 
   const track = (name) => window.gtag?.('event', name);
-  const logoSrc = resolveImageUrl(st.logo === '/images/logo.svg' || !st.logo ? '/images/ritesh-logo.png' : st.logo);
+  const logoSrc = resolveImageUrl(
+    !st.logo || st.logo === '/images/logo.svg' || st.logo === '/images/ritesh-logo.svg'
+      ? '/images/ritesh-logo.png'
+      : st.logo
+  );
 
   return (
     <SettingsCtx.Provider value={st}>

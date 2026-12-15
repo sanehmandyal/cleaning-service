@@ -88,7 +88,14 @@ export async function getSettings() {
     dirty = true;
   }
 
-  if (!s.favicon) { s.favicon = '/favicon.png'; dirty = true; }
+  if (!s.logo || s.logo === '/images/logo.svg' || s.logo === '/images/ritesh-logo.svg') {
+    s.logo = '/images/ritesh-logo.png';
+    dirty = true;
+  }
+  if (!s.favicon || s.favicon === '/images/logo.svg' || s.favicon === '/images/ritesh-logo.svg') {
+    s.favicon = '/favicon.png';
+    dirty = true;
+  }
   if (!s.contentVersion) { s.contentVersion = 1; dirty = true; }
 
   if (dirty) await s.save();
