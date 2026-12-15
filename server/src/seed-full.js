@@ -14,7 +14,7 @@ console.log('Syncing Ritesh Cleaning Service database...');
 
 // 0. Replace legacy admin credential with updated admin credential
 const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@riteshcleaning.in').toLowerCase().trim();
-const adminPass = process.env.SEED_ADMIN_PASSWORD || 'Ritesh@1161#49B';
+const adminPass = process.env.SEED_ADMIN_PASSWORD || 'Ritesh@49B1161';
 if (adminEmail !== 'admin@example.com') {
   await User.deleteMany({ email: 'admin@example.com' });
 }
