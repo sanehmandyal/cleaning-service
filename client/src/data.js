@@ -47,8 +47,8 @@ const defaultHomeContent = {
   servicesHeading: 'Specialized Cleaning Services in Tricity',
   servicesSubheading: 'From high-clarity architectural glass cleaning and silicone sealing to water tank disinfection, deep home cleaning, and office care.',
   showBeforeAfterOnHome: true,
-  transformationsBadge: 'Real Craftsmanship',
-  transformationsHeading: 'Clean Transformations: Before & After',
+  transformationsBadge: 'Service Scope',
+  transformationsHeading: 'Cleaning Process & Scope Examples',
   transformationsSubheading: 'See how our specialized tools and surface-safe techniques restore kitchens, shower glass, living spaces, and empty homes.',
   transformations: [
     {

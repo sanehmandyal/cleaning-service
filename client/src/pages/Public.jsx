@@ -179,7 +179,7 @@ export function InteractivePriceCalculator() {
     },
     moveout: {
       label: 'Move-In / Move-Out',
-      desc: 'Guaranteed lease-inspection standard. Includes inside empty kitchen cabinets, oven, fridge & deposit coverage.'
+      desc: 'Thorough empty-property reset covering inside cabinets, kitchen appliances, window tracks, and bathroom fittings.'
     }
   };
 
@@ -405,13 +405,13 @@ export function BeforeAfterShowcase() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-10">
           <span className="text-brand font-semibold text-xs uppercase tracking-wider">
-            {hc.transformationsBadge || 'Proof of Craftsmanship'}
+            {hc.transformationsBadge || 'Service Scope'}
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 mt-1">
-            {hc.transformationsHeading || 'Real Transformations: Before & After'}
+            {hc.transformationsHeading || 'Cleaning Process & Scope Examples'}
           </h2>
           <p className="mt-2 text-slate-600 text-sm">
-            {hc.transformationsSubheading || 'See the tangible difference our certified technicians deliver in actual homes and commercial offices.'}
+            {hc.transformationsSubheading || 'See how our specialized tools and surface-safe techniques handle kitchens, shower glass, living spaces, and empty homes.'}
           </p>
         </div>
 
@@ -858,7 +858,7 @@ export function HomePricingPackages() {
     {
       name: 'Move-In / Move-Out Clean',
       slug: 'deep-cleaning',
-      badge: '100% Deposit Guarantee',
+      badge: 'Move-In / Handover Ready',
       quoteNote: 'Tailored quote covering all appliances & cabinets',
       desc: 'Designed specifically to satisfy strict landlord and leasing office standards.',
       features: [
@@ -867,7 +867,7 @@ export function HomePricingPackages() {
         'Detailed wall scuff wipe-down & switch plates',
         'Inside all bedroom closets, shelves & hangers',
         'Window sills, window tracks & sliding door tracks',
-        'Free 24-hr re-clean if your landlord has notes'
+        'On-site walkthrough before final sign-off'
       ]
     }
   ];
@@ -883,7 +883,7 @@ export function HomePricingPackages() {
             Cleaning Packages & Service Scope
           </h2>
           <p className="mt-2 text-slate-600 text-sm">
-            All services include verified background-checked cleaners, hospital-grade HEPA vacuums, non-toxic plant supplies, and our 24-hour satisfaction guarantee.
+            All services include equipped local cleaners, HEPA vacuuming, surface-safe supplies, and an on-site quality walkthrough before wrap-up.
           </p>
         </div>
 
@@ -1394,7 +1394,7 @@ export function Home() {
   return (
     <>
       <Hero
-        badge={hc.heroBadge || 'Top-Rated Residential & Commercial Cleaning'}
+        badge={hc.heroBadge || 'Residential, Commercial, Glass & Tank Cleaning'}
         h1={hc.heroTitle || st.tagline || 'Flawless Cleaning for Homes & Workplaces'}
         sub={hc.heroSubtitle || 'Experience spotless, healthy living spaces with our bonded, background-checked cleaning specialists.'}
         bgImage={hc.heroImage || '/images/hero-home.jpg'}
@@ -1776,8 +1776,8 @@ export function AboutPage() {
               />
             </div>
             <div className="mt-4 sm:mt-0 sm:absolute sm:-bottom-6 sm:-left-6 bg-navy-900 text-white p-6 rounded-2xl shadow-xl sm:max-w-xs">
-              <p className="text-2xl font-extrabold text-brand-100">{ab.guaranteeBadgeValue || '100%'}</p>
-              <p className="text-xs text-slate-300 mt-1 font-medium">{ab.guaranteeBadgeText || 'Satisfaction Guaranteed. If it’s not right, we re-clean within 24 hours.'}</p>
+              <p className="text-2xl font-extrabold text-brand-100">{ab.guaranteeBadgeValue || 'Tricity Wide'}</p>
+              <p className="text-xs text-slate-300 mt-1 font-medium">{ab.guaranteeBadgeText || 'Serving Chandigarh, Mohali, Zirakpur, Kharar & Derabassi from Sector 49B.'}</p>
             </div>
           </div>
         </div>
@@ -1970,7 +1970,7 @@ export function PricingPage() {
                   ['Cleaning interior kitchen cabinets & drawers', false, false, true],
                   ['Interior oven and refrigerator deep clean', false, false, true],
                   ['Closet shelves & window tracks wiped', false, false, true],
-                  ['24-Hour Landlord Inspection Guarantee', false, false, true]
+                  ['On-Site Walkthrough Before Sign-Off', false, false, true]
                 ].map(([task, std, deep, move]) => (
                   <tr key={task} className="hover:bg-slate-50/50">
                     <td className="p-4 font-medium text-navy-900">{task}</td>
@@ -2030,9 +2030,9 @@ export function WhyChooseUsPage() {
           <div className="inline-flex p-4 rounded-full bg-brand text-white mb-4 shadow-lg shadow-brand/20">
             <ShieldCheck size={36} />
           </div>
-          <h2 className="text-3xl font-extrabold text-navy-900">{pg.guaranteeHeading || 'Our 100% Clean Guarantee'}</h2>
+          <h2 className="text-3xl font-extrabold text-navy-900">{pg.guaranteeHeading || 'Transparent Workmanship Promise'}</h2>
           <p className="mt-4 text-slate-700 text-base max-w-2xl mx-auto leading-relaxed">
-            {pg.guaranteeText || 'If you ever find an area or surface that does not meet our high standards, simply let us know within 24 hours of your appointment. We will dispatch a senior technician to re-clean that specific area completely free of charge. No debates, no hassle.'}
+            {pg.guaranteeText || 'Before our crew leaves your property, we walk through every cleaned area, glass panel, sealed joint, and floor with you on-site. If any spot inside the agreed scope needs attention, we fix it immediately before sign-off.'}
           </p>
         </div>
       </section>
@@ -2145,7 +2145,7 @@ export function WhyChooseUsPage() {
       <section className="bg-navy-900 py-16 text-center text-white">
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
           <h2 className="text-3xl font-extrabold text-white">{pg.ctaHeading || 'Experience the Difference for Yourself'}</h2>
-          <p className="mt-3 text-blue-100 max-w-xl mx-auto">{pg.ctaSub || 'Book your first cleaning today and enjoy a spotless space backed by our 24-hour guarantee.'}</p>
+          <p className="mt-3 text-blue-100 max-w-xl mx-auto">{pg.ctaSub || 'Call 8264495171 or request an upfront quote for your home, office, glass facade, or water tank.'}</p>
           <div className="mt-8 flex justify-center gap-4">
             <Link to="/book-cleaning" className="btn btn-primary">Book a Cleaning</Link>
             <Link to="/get-a-quote" className="btn btn-outline">Request a Quote</Link>
@@ -2181,7 +2181,7 @@ export function Services() {
       <Hero
         badge={pg.heroBadge || 'Full Cleaning Menu'}
         h1={pg.heroTitle || 'Our Cleaning Services'}
-        sub={pg.heroSubtitle || 'Comprehensive residential, commercial, and specialty cleaning backed by our 50-point standard and 100% satisfaction guarantee.'}
+        sub={pg.heroSubtitle || 'Glass cleaning, glass repair & silicone sealing, water tank cleaning, home deep cleaning, sofa shampooing, and commercial office upkeep.'}
       />
       <div className="section">
         {/* Category Tabs */}
@@ -2733,7 +2733,7 @@ export function Reviews() {
 
         <div className="mt-16 text-center">
           <h3 className="text-2xl font-bold text-navy-900">Ready for a Spotless Space?</h3>
-          <p className="text-slate-600 text-sm mt-2">Experience our 50-point cleaning standard and 24-hour guarantee.</p>
+          <p className="text-slate-600 text-sm mt-2">Share your feedback or request an upfront quote for your home, office, glass, or water tank.</p>
           <div className="mt-6 flex justify-center gap-4">
             <Link to="/book-cleaning" className="btn btn-primary">Book Your Clean</Link>
             <Link to="/contact" className="btn btn-ghost">Contact Us</Link>
@@ -2922,7 +2922,7 @@ export function FaqsPage() {
       <Hero
         badge={pg.heroBadge || 'Got Questions?'}
         h1={pg.heroTitle || 'Frequently Asked Questions'}
-        sub={pg.heroSubtitle || 'Everything you need to know about our services, safety standards, pricing, and 100% clean guarantee.'}
+        sub={pg.heroSubtitle || 'Answers about glass cleaning, silicone sealing, water tank cleaning, home deep cleaning, and booking across Chandigarh Tricity.'}
       />
       <div className="section max-w-3xl space-y-12">
         <div>
