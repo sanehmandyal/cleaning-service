@@ -1350,7 +1350,6 @@ export function Home() {
   const areas = areasDataApi !== null ? areasDataApi : areasData;
   const blogs = blogsDataApi !== null ? blogsDataApi : blogData;
   const highlights = Array.isArray(hc.heroHighlights) && hc.heroHighlights.length > 0 ? hc.heroHighlights : defaultHomeContent.heroHighlights;
-  const stats = Array.isArray(hc.trustStats) && hc.trustStats.length > 0 ? hc.trustStats : defaultHomeContent.trustStats;
   const promo = hc.promoBanner || {};
   const cta = hc.ctaBanner || defaultHomeContent.ctaBanner;
 
@@ -1419,16 +1418,44 @@ export function Home() {
         />
       </Hero>
 
-      {/* Trust Stats Bar */}
-      <section className="border-y border-slate-200 bg-white py-6">
+      {/* On-Site Cleaning Video Showcase */}
+      <section className="border-y border-blue-100/80 bg-white/80 backdrop-blur-sm py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4 text-center">
-            {stats.map((stat, i) => (
-              <div key={stat.label || i} className={`p-2 ${i > 0 ? 'md:border-l border-slate-200' : ''} ${i % 2 === 1 ? 'border-l border-slate-200' : ''}`}>
-                <p className={`text-2xl sm:text-3xl font-extrabold ${i % 2 === 1 ? 'text-brand' : 'text-navy-900'}`}>{stat.value}</p>
-                <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">{stat.label}</p>
+          <div className="grid gap-8 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-5 space-y-4">
+              <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 border border-blue-200/80 px-3.5 py-1 text-xs font-bold text-brand uppercase tracking-wider">
+                Our Team in Action
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-navy-900 leading-tight">
+                Real Cleaning &amp; Sealing Work Across Chandigarh Tricity
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Watch how our trained crew handles glass cleaning, silicone sealing, water tank sanitization, and deep property care with professional equipment.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link to="/book-cleaning" className="btn btn-primary text-xs sm:text-sm">
+                  Book a Cleaning <ArrowRight size={15} />
+                </Link>
+                <a href={`tel:${st.phone || '8264495171'}`} className="btn btn-ghost text-xs sm:text-sm">
+                  <Phone size={15} className="text-brand" /> Call {st.phone || '8264495171'}
+                </a>
               </div>
-            ))}
+            </div>
+            <div className="lg:col-span-7">
+              <div className="overflow-hidden rounded-2xl border border-blue-100 bg-navy-950 shadow-[0_14px_40px_rgba(0,44,106,0.14)]">
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  poster="/images/hero-home.jpg"
+                  className="w-full max-h-[460px] object-contain bg-navy-950"
+                  aria-label="Ritesh Cleaning Service on-site cleaning demonstration video"
+                >
+                  <source src="/videos/cleaning-showcase.mp4" type="video/mp4" />
+                  Your browser does not support HTML5 video playback.
+                </video>
+              </div>
+            </div>
           </div>
         </div>
       </section>
