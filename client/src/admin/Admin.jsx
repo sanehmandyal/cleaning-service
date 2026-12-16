@@ -350,7 +350,7 @@ function MediaPickerModal({ open, onClose, onSelect }) {
         .get('/admin/gallery')
         .then((r) =>
           (Array.isArray(r.data) ? r.data : [])
-            .filter((g) => g.status !== 'archived' && g.image && g.serviceSlug !== '__cms_override__')
+            .filter((g) => g.status !== 'archived' && g.image && !String(g.serviceSlug || '').startsWith('__cms_'))
             .map((g) => ({
               _id: `gal_${g._id}`,
               title: g.caption || g.alt || 'Gallery Photo',
@@ -1519,27 +1519,56 @@ export function SectionsEditor({ initialTab = 'hero' }) {
     ['about', 'About Us Page'],
   ];
 
+  const [videoUploadingIdx, setVideoUploadingIdx] = useState(null);
   const vs = hc.videoShowcase || DEFAULT_VIDEO_SHOWCASE;
   const vsItems = Array.isArray(vs.items) ? vs.items : DEFAULT_VIDEO_SHOWCASE.items;
   const setVsField = (key, val) => setHomeField('videoShowcase', { ...vs, [key]: val });
-  const handleVideoFile = (idx, file) => {
+  const handleVideoFile = async (idx, file) => {
     if (!file) return;
-    if (file.size > 1.4 * 1024 * 1024) {
+    if (file.size > 25 * 1024 * 1024) {
       setMsg({
         type: 'err',
-        text: 'Video file is larger than 1.4 MB for direct database upload. Please use a shorter clip or paste an MP4 / YouTube video URL.',
+        text: 'Video file is larger than 25 MB. Please compress it under 25 MB or paste an MP4 / YouTube video URL.',
       });
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
+    setVideoUploadingIdx(idx);
+    try {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const CHUNK_BYTES = 750 * 1024; // ~1 MB base64 per request (under 2 MB JSON limit)
+      const totalChunks = Math.ceil(buf.length / CHUNK_BYTES);
+      const videoId = `vid_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const mimeType = file.type || 'video/mp4';
+
+      for (let i = 0; i < totalChunks; i++) {
+        setMsg({ type: 'ok', text: `Uploading video part ${i + 1} of ${totalChunks} to MongoDB…` });
+        const slice = buf.subarray(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES);
+        let bin = '';
+        for (let j = 0; j < slice.length; j += 0x8000) {
+          bin += String.fromCharCode.apply(null, slice.subarray(j, j + 0x8000));
+        }
+        const b64 = btoa(bin);
+        await api.post('/admin/gallery', {
+          image: b64,
+          alt: mimeType,
+          caption: String(i),
+          serviceSlug: '__cms_video_chunk__',
+          areaSlug: videoId,
+          status: 'published',
+        });
+      }
+
+      const nextUrl = `cms-video://${videoId}`;
       setVsField(
         'items',
-        vsItems.map((it, i) => (i === idx ? { ...it, type: 'video', url: String(reader.result || '') } : it))
+        vsItems.map((it, i) => (i === idx ? { ...it, type: 'video', url: nextUrl } : it))
       );
-      setMsg({ type: 'ok', text: 'Video loaded. Click "Save & Publish Changes" to save it to the live website.' });
-    };
-    reader.readAsDataURL(file);
+      setMsg({ type: 'ok', text: `Video uploaded (${totalChunks} part(s))! Click "Save & Publish Changes" to make it live.` });
+    } catch (er) {
+      setMsg({ type: 'err', text: er.response?.data?.error || er.message || 'Video upload failed.' });
+    } finally {
+      setVideoUploadingIdx(null);
+    }
   };
 
   const stats = Array.isArray(hc.trustStats) && hc.trustStats.length ? hc.trustStats : defaultHomeContent.trustStats;
@@ -1697,10 +1726,11 @@ export function SectionsEditor({ initialTab = 'hero' }) {
                       />
                     </label>
                     <label className="inline-flex items-center gap-2 btn btn-ghost !py-1.5 !px-3 text-xs cursor-pointer">
-                      <Upload size={14} /> Upload Short Video Clip (MP4, max 1.4 MB)
+                      <Upload size={14} /> {videoUploadingIdx === idx ? 'Uploading video…' : 'Upload Video File (MP4, up to 25 MB)'}
                       <input
                         type="file"
                         accept="video/mp4,video/webm,video/*"
+                        disabled={videoUploadingIdx === idx}
                         className="sr-only"
                         onChange={(e) => {
                           const f = e.target.files?.[0];
@@ -1709,8 +1739,11 @@ export function SectionsEditor({ initialTab = 'hero' }) {
                         }}
                       />
                     </label>
-                    {item.url && !item.url.includes('youtube.com') && !item.url.includes('youtu.be') && (
+                    {item.url && !item.url.includes('youtube.com') && !item.url.includes('youtu.be') && !item.url.startsWith('cms-video://') && (
                       <video controls playsInline preload="metadata" src={item.url} className="w-full max-h-48 rounded-lg bg-navy-950" />
+                    )}
+                    {item.url?.startsWith('cms-video://') && (
+                      <p className="text-xs font-semibold text-emerald-700">✓ Video stored in MongoDB ({item.url})</p>
                     )}
                   </div>
                 )}
@@ -2503,7 +2536,7 @@ export function MediaLibrary() {
             builtin: true,
           })),
         ...(galRes.data || [])
-          .filter((x) => x.status !== 'archived' && x.image && x.serviceSlug !== '__cms_override__')
+          .filter((x) => x.status !== 'archived' && x.image && !String(x.serviceSlug || '').startsWith('__cms_'))
           .map((x) => ({
             _id: `gal_${x._id}`,
             docId: x._id,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -1351,6 +1351,60 @@ function parseSectionOverrides(gallery) {
   return map;
 }
 
+function CmsVideoPlayer({ item, galleryRaw, idx }) {
+  const [blobUrl, setBlobUrl] = useState('');
+  const isChunked = String(item.url || '').startsWith('cms-video://');
+  const videoId = isChunked ? item.url.slice('cms-video://'.length) : '';
+
+  useEffect(() => {
+    if (!isChunked || !videoId) return;
+    const chunks = (galleryRaw || [])
+      .filter((g) => g.serviceSlug === '__cms_video_chunk__' && g.areaSlug === videoId)
+      .sort((a, b) => Number(a.caption || 0) - Number(b.caption || 0));
+    if (!chunks.length) return;
+    const mime = chunks[0].alt || 'video/mp4';
+    const byteArrays = chunks.map((c) => {
+      const bin = atob(c.image || '');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    });
+    const blob = new Blob(byteArrays, { type: mime });
+    const url = URL.createObjectURL(blob);
+    setBlobUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [isChunked, videoId, galleryRaw]);
+
+  const ytMatch = String(item.url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if (ytMatch) {
+    return (
+      <iframe
+        src={`https://www.youtube.com/embed/${ytMatch[1]}`}
+        title={item.label || `Cleaning video ${idx + 1}`}
+        className="w-full aspect-video border-0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
+      />
+    );
+  }
+  const src = isChunked ? blobUrl : item.url;
+  if (!src) {
+    return <div className="aspect-video w-full flex items-center justify-center text-xs text-slate-300">Loading video…</div>;
+  }
+  return (
+    <video
+      controls
+      playsInline
+      preload="metadata"
+      src={src}
+      className="w-full aspect-video object-contain bg-navy-950"
+      aria-label={item.label || `Ritesh Cleaning Service video ${idx + 1}`}
+    >
+      Your browser does not support HTML5 video playback.
+    </video>
+  );
+}
+
 export function Home() {
   const st = useSettings();
   const baseHc = st.homeContent || defaultHomeContent;
@@ -1383,7 +1437,7 @@ export function Home() {
     ],
   };
   const vsItems = Array.isArray(vs.items) ? vs.items.filter((x) => x && x.url) : [];
-  const gallery = (galleryRaw || []).filter((g) => g.serviceSlug !== '__cms_override__');
+  const gallery = (galleryRaw || []).filter((g) => !String(g.serviceSlug || '').startsWith('__cms_'));
 
   const services = servicesDataApi !== null ? servicesDataApi : servicesData;
   const areas = areasDataApi !== null ? areasDataApi : areasData;
@@ -1488,43 +1542,23 @@ export function Home() {
             </div>
 
             <div className="grid gap-6 md:grid-cols-2">
-              {vsItems.map((item, idx) => {
-                const ytMatch = String(item.url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-                return (
-                  <div key={`${item.url}-${idx}`} className="overflow-hidden rounded-2xl border border-blue-100 bg-navy-950 shadow-[0_14px_40px_rgba(0,44,106,0.14)]">
-                    {item.type === 'image' ? (
-                      <div className="aspect-video w-full bg-slate-100">
-                        <SmartImage
-                          src={item.url}
-                          alt={item.label || 'Ritesh Cleaning Service work photo'}
-                          w={1200}
-                          h={675}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    ) : ytMatch ? (
-                      <iframe
-                        src={`https://www.youtube.com/embed/${ytMatch[1]}`}
-                        title={item.label || `Cleaning video ${idx + 1}`}
-                        className="w-full aspect-video border-0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
+              {vsItems.map((item, idx) => (
+                <div key={`${item.url}-${idx}`} className="overflow-hidden rounded-2xl border border-blue-100 bg-navy-950 shadow-[0_14px_40px_rgba(0,44,106,0.14)]">
+                  {item.type === 'image' ? (
+                    <div className="aspect-video w-full bg-slate-100">
+                      <SmartImage
+                        src={item.url}
+                        alt={item.label || 'Ritesh Cleaning Service work photo'}
+                        w={1200}
+                        h={675}
+                        className="w-full h-full object-cover"
                       />
-                    ) : (
-                      <video
-                        controls
-                        playsInline
-                        preload="metadata"
-                        className="w-full aspect-video object-contain bg-navy-950"
-                        aria-label={item.label || `Ritesh Cleaning Service video ${idx + 1}`}
-                      >
-                        <source src={item.url} type="video/mp4" />
-                        Your browser does not support HTML5 video playback.
-                      </video>
-                    )}
-                  </div>
-                );
-              })}
+                    </div>
+                  ) : (
+                    <CmsVideoPlayer item={item} galleryRaw={galleryRaw} idx={idx} />
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -2625,7 +2659,7 @@ export function Gallery() {
     ],
   });
 
-  const items = (data || []).filter((g) => g.serviceSlug !== '__cms_override__');
+  const items = (data || []).filter((g) => !String(g.serviceSlug || '').startsWith('__cms_'));
   const serviceOptions = (servicesApi && servicesApi.length > 0 ? servicesApi : servicesData).map((s) => [s.slug, s.name]);
   const filtered = filter === 'all' ? items : items.filter((x) => x.serviceSlug === filter);
 
