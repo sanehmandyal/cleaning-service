@@ -1420,9 +1420,9 @@ export function Home() {
 
       {/* On-Site Cleaning Video Showcase */}
       <section className="border-y border-blue-100/80 bg-white/80 backdrop-blur-sm py-12 sm:py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid gap-8 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-5 space-y-4">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-2xl space-y-3">
               <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 border border-blue-200/80 px-3.5 py-1 text-xs font-bold text-brand uppercase tracking-wider">
                 Our Team in Action
               </span>
@@ -1432,30 +1432,44 @@ export function Home() {
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                 Watch how our trained crew handles glass cleaning, silicone sealing, water tank sanitization, and deep property care with professional equipment.
               </p>
-              <div className="flex flex-wrap gap-3 pt-1">
-                <Link to="/book-cleaning" className="btn btn-primary text-xs sm:text-sm">
-                  Book a Cleaning <ArrowRight size={15} />
-                </Link>
-                <a href={`tel:${st.phone || '8264495171'}`} className="btn btn-ghost text-xs sm:text-sm">
-                  <Phone size={15} className="text-brand" /> Call {st.phone || '8264495171'}
-                </a>
-              </div>
             </div>
-            <div className="lg:col-span-7">
-              <div className="overflow-hidden rounded-2xl border border-blue-100 bg-navy-950 shadow-[0_14px_40px_rgba(0,44,106,0.14)]">
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <Link to="/book-cleaning" className="btn btn-primary text-xs sm:text-sm">
+                Book a Cleaning <ArrowRight size={15} />
+              </Link>
+              <a href={`tel:${st.phone || '8264495171'}`} className="btn btn-ghost text-xs sm:text-sm">
+                <Phone size={15} className="text-brand" /> Call {st.phone || '8264495171'}
+              </a>
+            </div>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            {[
+              {
+                src: '/videos/cleaning-showcase.mp4',
+                poster: '/images/hero-home.jpg',
+                label: 'Ritesh Cleaning Service on-site cleaning demonstration video 1',
+              },
+              {
+                src: '/videos/cleaning-showcase-2.mp4',
+                poster: '/images/service-window.jpg',
+                label: 'Ritesh Cleaning Service on-site cleaning demonstration video 2',
+              },
+            ].map((vid) => (
+              <div key={vid.src} className="overflow-hidden rounded-2xl border border-blue-100 bg-navy-950 shadow-[0_14px_40px_rgba(0,44,106,0.14)]">
                 <video
                   controls
                   playsInline
                   preload="metadata"
-                  poster="/images/hero-home.jpg"
-                  className="w-full max-h-[460px] object-contain bg-navy-950"
-                  aria-label="Ritesh Cleaning Service on-site cleaning demonstration video"
+                  poster={vid.poster}
+                  className="w-full aspect-video object-contain bg-navy-950"
+                  aria-label={vid.label}
                 >
-                  <source src="/videos/cleaning-showcase.mp4" type="video/mp4" />
+                  <source src={vid.src} type="video/mp4" />
                   Your browser does not support HTML5 video playback.
                 </video>
               </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
