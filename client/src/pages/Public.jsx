@@ -1818,8 +1818,8 @@ export function AboutPage() {
           <div className="relative">
             <div className="aspect-[4/3] rounded-3xl overflow-hidden shadow-xl bg-slate-100">
               <SmartImage
-                src="/images/transform-living.jpg"
-                alt="Clean living room floor and upholstery"
+                src="/images/gallery-living-1.jpg"
+                alt="Spotless modern residential living room and polished floor surfaces"
                 w={1200}
                 h={900}
                 className="w-full h-full object-cover"
