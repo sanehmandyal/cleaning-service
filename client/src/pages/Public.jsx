@@ -1361,14 +1361,28 @@ export function Home() {
   const { data: blogsDataApi } = useApi('/public/blog');
 
   const overrides = parseSectionOverrides(galleryRaw);
-  const hc = overrides.homeHero
-    ? {
-        ...baseHc,
-        ...overrides.homeHero,
-        heroImage: overrides.homeHero.image || baseHc.heroImage,
-        heroImageAlt: overrides.homeHero.alt || baseHc.heroImageAlt,
-      }
-    : baseHc;
+  const hc = {
+    ...baseHc,
+    ...(overrides.homeHero
+      ? {
+          ...overrides.homeHero,
+          heroImage: overrides.homeHero.image || baseHc.heroImage,
+          heroImageAlt: overrides.homeHero.alt || baseHc.heroImageAlt,
+        }
+      : {}),
+    ...(overrides.videoShowcase?.videoShowcase ? { videoShowcase: overrides.videoShowcase.videoShowcase } : {}),
+  };
+  const vs = hc.videoShowcase || {
+    enabled: true,
+    badge: 'Our Team in Action',
+    heading: 'Real Cleaning & Sealing Work Across Chandigarh Tricity',
+    subheading: 'Watch how our trained crew handles glass cleaning, silicone sealing, water tank sanitization, and deep property care with professional equipment.',
+    items: [
+      { type: 'video', url: '/videos/cleaning-showcase.mp4', label: 'Ritesh Cleaning Service on-site cleaning demonstration video 1' },
+      { type: 'video', url: '/videos/cleaning-showcase-2.mp4', label: 'Ritesh Cleaning Service on-site cleaning demonstration video 2' },
+    ],
+  };
+  const vsItems = Array.isArray(vs.items) ? vs.items.filter((x) => x && x.url) : [];
   const gallery = (galleryRaw || []).filter((g) => g.serviceSlug !== '__cms_override__');
 
   const services = servicesDataApi !== null ? servicesDataApi : servicesData;
@@ -1443,58 +1457,78 @@ export function Home() {
         />
       </Hero>
 
-      {/* On-Site Cleaning Video Showcase */}
-      <section className="border-y border-blue-100/80 bg-white/80 backdrop-blur-sm py-12 sm:py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div className="max-w-2xl space-y-3">
-              <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 border border-blue-200/80 px-3.5 py-1 text-xs font-bold text-brand uppercase tracking-wider">
-                Our Team in Action
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-navy-900 leading-tight">
-                Real Cleaning &amp; Sealing Work Across Chandigarh Tricity
-              </h2>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Watch how our trained crew handles glass cleaning, silicone sealing, water tank sanitization, and deep property care with professional equipment.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3 shrink-0">
-              <Link to="/book-cleaning" className="btn btn-primary text-xs sm:text-sm">
-                Book a Cleaning <ArrowRight size={15} />
-              </Link>
-              <a href={`tel:${st.phone || '8264495171'}`} className="btn btn-ghost text-xs sm:text-sm">
-                <Phone size={15} className="text-brand" /> Call {st.phone || '8264495171'}
-              </a>
-            </div>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            {[
-              {
-                src: '/videos/cleaning-showcase.mp4',
-                label: 'Ritesh Cleaning Service on-site cleaning demonstration video 1',
-              },
-              {
-                src: '/videos/cleaning-showcase-2.mp4',
-                label: 'Ritesh Cleaning Service on-site cleaning demonstration video 2',
-              },
-            ].map((vid) => (
-              <div key={vid.src} className="overflow-hidden rounded-2xl border border-blue-100 bg-navy-950 shadow-[0_14px_40px_rgba(0,44,106,0.14)]">
-                <video
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="w-full aspect-video object-contain bg-navy-950"
-                  aria-label={vid.label}
-                >
-                  <source src={vid.src} type="video/mp4" />
-                  Your browser does not support HTML5 video playback.
-                </video>
+      {/* On-Site Cleaning Video & Work Showcase */}
+      {vs.enabled !== false && vsItems.length > 0 && (
+        <section className="border-y border-blue-100/80 bg-white/80 backdrop-blur-sm py-12 sm:py-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div className="max-w-2xl space-y-3">
+                {vs.badge && (
+                  <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 border border-blue-200/80 px-3.5 py-1 text-xs font-bold text-brand uppercase tracking-wider">
+                    {vs.badge}
+                  </span>
+                )}
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-navy-900 leading-tight">
+                  {vs.heading || 'Real Cleaning & Sealing Work Across Chandigarh Tricity'}
+                </h2>
+                {vs.subheading && (
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                    {vs.subheading}
+                  </p>
+                )}
               </div>
-            ))}
+              <div className="flex flex-wrap gap-3 shrink-0">
+                <Link to="/book-cleaning" className="btn btn-primary text-xs sm:text-sm">
+                  Book a Cleaning <ArrowRight size={15} />
+                </Link>
+                <a href={`tel:${st.phone || '8264495171'}`} className="btn btn-ghost text-xs sm:text-sm">
+                  <Phone size={15} className="text-brand" /> Call {st.phone || '8264495171'}
+                </a>
+              </div>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
+              {vsItems.map((item, idx) => {
+                const ytMatch = String(item.url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+                return (
+                  <div key={`${item.url}-${idx}`} className="overflow-hidden rounded-2xl border border-blue-100 bg-navy-950 shadow-[0_14px_40px_rgba(0,44,106,0.14)]">
+                    {item.type === 'image' ? (
+                      <div className="aspect-video w-full bg-slate-100">
+                        <SmartImage
+                          src={item.url}
+                          alt={item.label || 'Ritesh Cleaning Service work photo'}
+                          w={1200}
+                          h={675}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : ytMatch ? (
+                      <iframe
+                        src={`https://www.youtube.com/embed/${ytMatch[1]}`}
+                        title={item.label || `Cleaning video ${idx + 1}`}
+                        className="w-full aspect-video border-0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    ) : (
+                      <video
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="w-full aspect-video object-contain bg-navy-950"
+                        aria-label={item.label || `Ritesh Cleaning Service video ${idx + 1}`}
+                      >
+                        <source src={item.url} type="video/mp4" />
+                        Your browser does not support HTML5 video playback.
+                      </video>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Optional Admin-Controlled Promotional Banner */}
       {promo.enabled && promo.heading && (

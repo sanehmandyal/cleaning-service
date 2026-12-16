@@ -1397,6 +1397,17 @@ async function saveCmsSectionOverride(areaSlug, image, alt, textPayload = {}) {
   return api.post('/admin/gallery', payload);
 }
 
+const DEFAULT_VIDEO_SHOWCASE = {
+  enabled: true,
+  badge: 'Our Team in Action',
+  heading: 'Real Cleaning & Sealing Work Across Chandigarh Tricity',
+  subheading: 'Watch how our trained crew handles glass cleaning, silicone sealing, water tank sanitization, and deep property care with professional equipment.',
+  items: [
+    { type: 'video', url: '/videos/cleaning-showcase.mp4', label: 'Ritesh Cleaning Service on-site cleaning demonstration video 1' },
+    { type: 'video', url: '/videos/cleaning-showcase-2.mp4', label: 'Ritesh Cleaning Service on-site cleaning demonstration video 2' },
+  ],
+};
+
 export function SectionsEditor() {
   const [settings, setSettings] = useState(null);
   const [tab, setTab] = useState('hero');
@@ -1424,6 +1435,7 @@ export function SectionsEditor() {
           ...(data.homeContent || {}),
           ...(ov.homeHero || {}),
           ...(ov.homeHero?.image ? { heroImage: ov.homeHero.image, heroImageAlt: ov.homeHero.alt } : {}),
+          videoShowcase: ov.videoShowcase?.videoShowcase || data.homeContent?.videoShowcase || DEFAULT_VIDEO_SHOWCASE,
         },
         aboutContent: {
           ...defaultAboutContent,
@@ -1476,6 +1488,9 @@ export function SectionsEditor() {
             heroTitle: a.heroTitle,
             heroSubtitle: a.heroSubtitle,
           }),
+          saveCmsSectionOverride('videoShowcase', '/images/hero-home.jpg', 'Video Showcase', {
+            videoShowcase: h.videoShowcase || DEFAULT_VIDEO_SHOWCASE,
+          }),
         ]);
       } else {
         setSettings((s) => ({ ...s, ...r.data }));
@@ -1491,12 +1506,36 @@ export function SectionsEditor() {
 
   const tabs = [
     ['hero', 'Hero & Promo Banner'],
+    ['videos', 'Videos & Showcase'],
     ['sections', 'Home Sections & Toggles'],
     ['transforms', 'Before & After Showcase'],
     ['toolkit', 'Toolkit, Checklist & Vetting'],
     ['commercial', 'Commercial & CTA Banner'],
     ['about', 'About Us Page'],
   ];
+
+  const vs = hc.videoShowcase || DEFAULT_VIDEO_SHOWCASE;
+  const vsItems = Array.isArray(vs.items) ? vs.items : DEFAULT_VIDEO_SHOWCASE.items;
+  const setVsField = (key, val) => setHomeField('videoShowcase', { ...vs, [key]: val });
+  const handleVideoFile = (idx, file) => {
+    if (!file) return;
+    if (file.size > 1.4 * 1024 * 1024) {
+      setMsg({
+        type: 'err',
+        text: 'Video file is larger than 1.4 MB for direct database upload. Please use a shorter clip or paste an MP4 / YouTube video URL.',
+      });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setVsField(
+        'items',
+        vsItems.map((it, i) => (i === idx ? { ...it, type: 'video', url: String(reader.result || '') } : it))
+      );
+      setMsg({ type: 'ok', text: 'Video loaded. Click "Save & Publish Changes" to save it to the live website.' });
+    };
+    reader.readAsDataURL(file);
+  };
 
   const stats = Array.isArray(hc.trustStats) && hc.trustStats.length ? hc.trustStats : defaultHomeContent.trustStats;
   const highlights = Array.isArray(hc.heroHighlights) && hc.heroHighlights.length ? hc.heroHighlights : defaultHomeContent.heroHighlights;
@@ -1549,6 +1588,141 @@ export function SectionsEditor() {
         >
           {msg.type === 'err' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
           {msg.text}
+        </div>
+      )}
+
+      {tab === 'videos' && (
+        <div className="card space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-navy-900">Homepage Video &amp; Work Showcase</h2>
+              <p className="text-xs text-slate-500">Add, replace, or remove videos and photos in the &ldquo;Our Team in Action&rdquo; homepage section.</p>
+            </div>
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={vs.enabled !== false}
+                onChange={(e) => setVsField('enabled', e.target.checked)}
+              />
+              Show on Homepage
+            </label>
+          </div>
+
+          <label className="block text-sm font-medium">
+            Section Badge
+            <input className="input mt-1" value={vs.badge || ''} onChange={(e) => setVsField('badge', e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium">
+            Section Heading
+            <input className="input mt-1" value={vs.heading || ''} onChange={(e) => setVsField('heading', e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium">
+            Section Description
+            <textarea className="input mt-1" rows={2} value={vs.subheading || ''} onChange={(e) => setVsField('subheading', e.target.value)} />
+          </label>
+
+          <div className="space-y-4 pt-2 border-t border-slate-200">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-navy-900">Showcase Videos &amp; Photos ({vsItems.length})</h3>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVsField('items', [...vsItems, { type: 'video', url: '', label: 'Cleaning work demonstration video' }])
+                  }
+                  className="btn btn-ghost !py-1.5 !px-3 text-xs"
+                >
+                  <Plus size={14} /> Add Video
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVsField('items', [...vsItems, { type: 'image', url: '', label: 'Cleaning work photo' }])
+                  }
+                  className="btn btn-ghost !py-1.5 !px-3 text-xs"
+                >
+                  <Plus size={14} /> Add Image
+                </button>
+              </div>
+            </div>
+
+            {vsItems.map((item, idx) => (
+              <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-brand uppercase">Item #{idx + 1}</span>
+                    <select
+                      className="input !w-auto !py-1 !px-2.5 text-xs"
+                      value={item.type || 'video'}
+                      onChange={(e) =>
+                        setVsField('items', vsItems.map((x, i) => (i === idx ? { ...x, type: e.target.value } : x)))
+                      }
+                    >
+                      <option value="video">Video</option>
+                      <option value="image">Image</option>
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setVsField('items', vsItems.filter((_, i) => i !== idx))}
+                    className="text-xs font-semibold text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+
+                {item.type === 'image' ? (
+                  <ImagePickerField
+                    label="Showcase Image"
+                    value={item.url || ''}
+                    onChange={(v) => setVsField('items', vsItems.map((x, i) => (i === idx ? { ...x, url: v } : x)))}
+                    section="gallery"
+                  />
+                ) : (
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold">
+                      Video URL (e.g. /videos/cleaning-showcase.mp4, MP4 link, or YouTube URL)
+                      <input
+                        className="input mt-1 !py-2 text-xs"
+                        placeholder="/videos/cleaning-showcase.mp4 or https://..."
+                        value={item.url?.startsWith('data:') ? 'Uploaded video clip (saved in database)' : item.url || ''}
+                        onChange={(e) =>
+                          setVsField('items', vsItems.map((x, i) => (i === idx ? { ...x, url: e.target.value } : x)))
+                        }
+                      />
+                    </label>
+                    <label className="inline-flex items-center gap-2 btn btn-ghost !py-1.5 !px-3 text-xs cursor-pointer">
+                      <Upload size={14} /> Upload Short Video Clip (MP4, max 1.4 MB)
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm,video/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = '';
+                          if (f) handleVideoFile(idx, f);
+                        }}
+                      />
+                    </label>
+                    {item.url && !item.url.includes('youtube.com') && !item.url.includes('youtu.be') && (
+                      <video controls playsInline preload="metadata" src={item.url} className="w-full max-h-48 rounded-lg bg-navy-950" />
+                    )}
+                  </div>
+                )}
+
+                <label className="block text-xs font-semibold">
+                  Caption / Description
+                  <input
+                    className="input mt-1 !py-2 text-xs"
+                    value={item.label || ''}
+                    onChange={(e) =>
+                      setVsField('items', vsItems.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))
+                    }
+                  />
+                </label>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
