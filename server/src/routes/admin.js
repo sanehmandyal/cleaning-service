@@ -210,8 +210,10 @@ const settingsUpdateSchema = z.object({
 // ---- settings & dynamic homepage/about/pages sections ----
 admin.get('/settings', wrap(async (_q, res) => res.json(await getSettings())));
 admin.put('/settings', requireAuth(['admin']), validate(settingsUpdateSchema), wrap(async (q, res) => {
-  const b = q.body;
-  const current = await getSettings();
+  const b = { ...q.body };
+  delete b._id; delete b.key; delete b.contentVersion; delete b.createdAt; delete b.updatedAt; delete b.__v;
+  const currentDoc = await getSettings();
+  const current = currentDoc.toObject ? currentDoc.toObject() : currentDoc;
   const merged = {
     ...b,
     ...(b.social ? { social: { ...(current.social || {}), ...b.social } } : {}),
@@ -273,38 +275,48 @@ function normalizeMediaSection(raw) {
 async function handleImageUpload(req, { title, alt, section }) {
   if (!req.file) { const e = new Error('No image file received'); e.status = 400; throw e; }
   const useCloud = isCloudinaryConfigured();
-  let stored;
+  const cleanTitle = (title || path.parse(req.file.originalname || 'image').name || 'Uploaded image').slice(0, 160);
+  const cleanAlt = (alt || cleanTitle).slice(0, 240);
+
   if (useCloud) {
-    stored = await uploadToCloudinary(req.file.buffer, req.file.mimetype, req.file.originalname);
-  } else {
-    const ext = MIME[req.file.mimetype] || '.jpg';
-    const local = saveToLocalDisk(req.file.buffer, ext, uploadDir);
-    stored = {
-      url: local.url,
-      filename: local.filename,
-      bytes: local.bytes,
-      format: ext.replace('.', ''),
-      provider: 'local',
-    };
+    const stored = await uploadToCloudinary(req.file.buffer, req.file.mimetype, req.file.originalname);
+    const asset = await MediaAsset.create({
+      title: cleanTitle,
+      alt: cleanAlt,
+      url: stored.url,
+      publicId: stored.publicId,
+      section: normalizeMediaSection(section),
+      provider: 'cloudinary',
+      width: stored.width,
+      height: stored.height,
+      format: stored.format,
+      bytes: stored.bytes,
+      uploadedBy: req.user?.email,
+    });
+    await bumpContentVersion();
+    return asset;
   }
 
-  const cleanTitle = (title || path.parse(req.file.originalname || 'image').name || 'Uploaded image').slice(0, 160);
-  const asset = await MediaAsset.create({
+  // Persistent MongoDB storage fallback (never relies on ephemeral server disk)
+  const ext = MIME[req.file.mimetype] || '.jpg';
+  const asset = new MediaAsset({
     title: cleanTitle,
-    alt: (alt || cleanTitle).slice(0, 240),
-    url: stored.url,
-    publicId: stored.publicId,
-    filename: stored.filename,
+    alt: cleanAlt,
+    url: '',
     section: normalizeMediaSection(section),
-    provider: stored.provider,
-    width: stored.width,
-    height: stored.height,
-    format: stored.format,
-    bytes: stored.bytes,
+    provider: 'mongodb',
+    contentType: req.file.mimetype || 'image/jpeg',
+    data: req.file.buffer,
+    format: ext.replace('.', ''),
+    bytes: req.file.buffer.length,
     uploadedBy: req.user?.email,
   });
+  asset.url = `/api/public/media/${asset._id}`;
+  await asset.save();
   await bumpContentVersion();
-  return asset;
+  const safeAsset = asset.toObject();
+  delete safeAsset.data;
+  return safeAsset;
 }
 
 async function computeMediaUsageMap() {
@@ -341,7 +353,7 @@ async function computeMediaUsageMap() {
 admin.get('/media/status', wrap(async (_q, res) => {
   const configured = isCloudinaryConfigured();
   res.json({
-    provider: configured ? 'cloudinary' : 'local',
+    provider: configured ? 'cloudinary' : 'mongodb',
     configured,
     maxFileSizeMB: 8,
     allowedTypes: Object.keys(MIME),

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { Service, ServiceArea, BlogPost, Enquiry, Testimonial, GalleryItem } from '../models/index.js';
+import { Service, ServiceArea, BlogPost, Enquiry, Testimonial, GalleryItem, MediaAsset } from '../models/index.js';
 import { validate, enquirySchema } from '../middleware/index.js';
 import { getSettings } from '../utils/settings.js';
 import { servicesData, areasData, blogData } from '../utils/initialData.js';
@@ -91,6 +91,20 @@ r.get('/blog/:slug', wrap(async (q, res) => {
     if (fallback) return res.json(fallback);
   }
   res.status(404).json({ error: 'Not found' });
+}));
+
+// Permanent public image endpoint for MongoDB-stored media assets
+r.get('/media/:id', wrap(async (q, res) => {
+  const asset = await MediaAsset.findById(q.params.id).select('+data contentType').lean();
+  if (!asset || !asset.data) return res.status(404).send('Not found');
+  const buf = Buffer.isBuffer(asset.data) ? asset.data : Buffer.from(asset.data.buffer || asset.data);
+  res.set({
+    'Content-Type': asset.contentType || 'image/jpeg',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    'Pragma': '',
+    'Expires': '',
+  });
+  res.send(buf);
 }));
 
 // Only genuine, consented testimonials are public

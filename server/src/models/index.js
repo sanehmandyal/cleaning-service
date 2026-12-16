@@ -109,7 +109,7 @@ export const GalleryItem = model('GalleryItem', new Schema({
 export const MediaAsset = model('MediaAsset', new Schema({
   title: { type: String, trim: true, maxlength: 160, default: 'Untitled image' },
   alt: { type: String, trim: true, maxlength: 240, default: '' },
-  url: { type: String, required: true, trim: true },
+  url: { type: String, trim: true, default: '' },
   publicId: { type: String, trim: true },
   filename: { type: String, trim: true },
   section: {
@@ -118,7 +118,9 @@ export const MediaAsset = model('MediaAsset', new Schema({
     default: 'other',
     index: true,
   },
-  provider: { type: String, enum: ['cloudinary', 'local', 'static'], default: 'local' },
+  provider: { type: String, enum: ['cloudinary', 'mongodb', 'local', 'static'], default: 'mongodb' },
+  contentType: { type: String, trim: true },
+  data: { type: Buffer, select: false },
   width: Number,
   height: Number,
   format: String,

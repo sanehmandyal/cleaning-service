@@ -2232,14 +2232,12 @@ export function MediaLibrary() {
               <p className="font-bold">
                 {statusInfo.configured
                   ? 'Cloudinary Cloud Image Storage Active'
-                  : !backendSupported
-                    ? 'Render Backend Needs Manual Deploy for Media Asset Sync'
-                    : 'Using Server Disk Fallback (/uploads) — Configure Cloudinary for Permanent Cloud Storage'}
+                  : 'Persistent MongoDB Image Storage Active'}
               </p>
               {!statusInfo.configured && (
                 <p className="mt-1">
-                  To save mobile/desktop uploads permanently across Render restarts, deploy latest commit on Render and set{' '}
-                  <code>CLOUDINARY_CLOUD_NAME</code>, <code>CLOUDINARY_API_KEY</code>, and <code>CLOUDINARY_API_SECRET</code> in Render Environment Variables.
+                  Uploaded images are saved permanently in MongoDB and remain available across restarts and redeployments. Optional: set{' '}
+                  <code>CLOUDINARY_CLOUD_NAME</code>, <code>CLOUDINARY_API_KEY</code>, and <code>CLOUDINARY_API_SECRET</code> for CDN delivery.
                 </p>
               )}
             </div>

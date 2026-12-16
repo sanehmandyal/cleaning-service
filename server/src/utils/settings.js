@@ -8,11 +8,7 @@ export function deepMergeDefaults(target = {}, defaults = {}) {
     const tv = target?.[key];
     if (dv && typeof dv === 'object' && !Array.isArray(dv)) {
       out[key] = deepMergeDefaults(tv && typeof tv === 'object' ? tv : {}, dv);
-    } else if (
-      tv === undefined ||
-      tv === null ||
-      (typeof tv === 'string' && tv.trim() === '' && key.toLowerCase().endsWith('image'))
-    ) {
+    } else if (tv === undefined || tv === null) {
       out[key] = dv;
     }
   }
