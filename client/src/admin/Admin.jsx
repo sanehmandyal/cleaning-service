@@ -2428,32 +2428,6 @@ export function MediaLibrary() {
         </button>
       </div>
 
-      {statusInfo && (
-        <div
-          className={`rounded-2xl border p-4 text-xs leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-            statusInfo.configured ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'
-          }`}
-        >
-          <div className="flex items-start gap-2.5">
-            {statusInfo.configured ? <Cloud size={18} className="shrink-0 mt-0.5" /> : <HardDrive size={18} className="shrink-0 mt-0.5" />}
-            <div>
-              <p className="font-bold">
-                {statusInfo.configured
-                  ? 'Cloudinary Cloud Image Storage Active'
-                  : 'Persistent MongoDB Image Storage Active'}
-              </p>
-              {!statusInfo.configured && (
-                <p className="mt-1">
-                  Uploaded images are saved permanently in MongoDB and remain available across restarts and redeployments. Optional: set{' '}
-                  <code>CLOUDINARY_CLOUD_NAME</code>, <code>CLOUDINARY_API_KEY</code>, and <code>CLOUDINARY_API_SECRET</code> for CDN delivery.
-                </p>
-              )}
-            </div>
-          </div>
-          <span className="shrink-0 font-semibold">Auto-resizes mobile photos · Max {statusInfo.maxFileSizeMB || 8} MB</span>
-        </div>
-      )}
-
       {/* Upload Box */}
       <form onSubmit={handleUpload} className="card space-y-4">
         <h2 className="text-lg font-bold text-navy-900">Upload Image from Your Device</h2>
