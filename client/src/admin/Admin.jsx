@@ -78,6 +78,40 @@ function normalizeSection(sec) {
   return MEDIA_SECTIONS.includes(sec) ? sec : 'other';
 }
 
+// Compact Data URL encoder for direct MongoDB persistence when media binary route is unavailable
+async function fileToCompressedDataUrl(file, maxDim = 1280, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        URL.revokeObjectURL(objUrl);
+        resolve(dataUrl);
+      } catch (err) {
+        URL.revokeObjectURL(objUrl);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      reject(new Error('Could not read image'));
+    };
+    img.src = objUrl;
+  });
+}
+
 // Client-side resize & compression so huge mobile camera photos always upload quickly & cleanly
 async function prepareUploadFile(file) {
   if (!file) return file;
@@ -310,10 +344,11 @@ function MediaPickerModal({ open, onClose, onSelect }) {
   useEffect(() => {
     if (!open) return;
     setLoading(true);
-    api
-      .get('/admin/media')
-      .then((r) => setUploadedItems(Array.isArray(r.data) ? r.data : []))
-      .catch(() => setUploadedItems([]))
+    Promise.all([
+      api.get('/admin/media').then((r) => (Array.isArray(r.data) ? r.data : [])).catch(() => []),
+      api.get('/admin/settings').then((r) => (Array.isArray(r.data?.pagesContent?.customMedia) ? r.data.pagesContent.customMedia : [])).catch(() => []),
+    ])
+      .then(([mItems, cItems]) => setUploadedItems([...mItems, ...cItems]))
       .finally(() => setLoading(false));
   }, [open]);
 
@@ -423,13 +458,22 @@ function ImagePickerField({ label, value, onChange, section = 'other', onAltSugg
       fd.append('section', normalizeSection(section));
       fd.append('title', file.name.replace(/\.[^.]+$/, ''));
 
-      const r = await api.post('/admin/upload', fd, {
-        onUploadProgress: (ev) => {
-          if (ev.total) setProgress(Math.round((ev.loaded / ev.total) * 100));
-        },
-      });
-      onChange(r.data.url);
-      if (onAltSuggest && r.data.asset?.alt) onAltSuggest(r.data.asset.alt);
+      try {
+        const r = await api.post('/admin/upload', fd, {
+          onUploadProgress: (ev) => {
+            if (ev.total) setProgress(Math.round((ev.loaded / ev.total) * 100));
+          },
+        });
+        onChange(r.data.url);
+        if (onAltSuggest && r.data.asset?.alt) onAltSuggest(r.data.asset.alt);
+      } catch (upErr) {
+        if (upErr.response?.status === 404 || !upErr.response) {
+          const dataUrl = await fileToCompressedDataUrl(file);
+          onChange(dataUrl);
+        } else {
+          throw upErr;
+        }
+      }
     } catch (er) {
       setErr(er.response?.data?.error || 'Upload failed. Ensure your backend has deployed latest upload support.');
     } finally {
@@ -2098,7 +2142,16 @@ export function MediaLibrary() {
   const [copiedId, setCopiedId] = useState(null);
   const [replacingId, setReplacingId] = useState(null);
 
+  const [customMedia, setCustomMedia] = useState([]);
+
   const load = useCallback(async () => {
+    try {
+      const stRes = await api.get('/admin/settings');
+      const savedMedia = Array.isArray(stRes.data?.pagesContent?.customMedia) ? stRes.data.pagesContent.customMedia : [];
+      setCustomMedia(savedMedia);
+    } catch {
+      setCustomMedia([]);
+    }
     try {
       const [mRes, sRes] = await Promise.all([api.get('/admin/media'), api.get('/admin/media/status')]);
       setAssets(Array.isArray(mRes.data) ? mRes.data : []);
@@ -2108,7 +2161,7 @@ export function MediaLibrary() {
       if (er.response?.status === 404) {
         setBackendSupported(false);
         setAssets([]);
-        setStatusInfo({ provider: 'legacy', configured: false, maxFileSizeMB: 8 });
+        setStatusInfo({ provider: 'mongodb-settings', configured: false, maxFileSizeMB: 8 });
       } else {
         setMsg({ type: 'err', text: 'Failed to load Media Library.' });
       }
@@ -2158,16 +2211,45 @@ export function MediaLibrary() {
       fd.append('alt', uploadForm.alt);
       fd.append('section', normalizeSection(uploadForm.section));
 
-      const endpoint = backendSupported ? '/admin/media/upload' : '/admin/upload';
-      const res = await api.post(endpoint, fd, {
-        onUploadProgress: (ev) => {
-          if (ev.total) setProgress(Math.round((ev.loaded / ev.total) * 100));
-        },
-      });
+      let uploadedUrl = '';
+      if (backendSupported) {
+        try {
+          const res = await api.post('/admin/media/upload', fd, {
+            onUploadProgress: (ev) => {
+              if (ev.total) setProgress(Math.round((ev.loaded / ev.total) * 100));
+            },
+          });
+          uploadedUrl = res.data?.url || res.data?.asset?.url || '';
+        } catch (upErr) {
+          if (upErr.response?.status !== 404) throw upErr;
+        }
+      }
+
+      if (!uploadedUrl) {
+        setProgress(50);
+        const dataUrl = await fileToCompressedDataUrl(compressed);
+        const stRes = await api.get('/admin/settings');
+        const currentPages = stRes.data?.pagesContent || {};
+        const existing = Array.isArray(currentPages.customMedia) ? currentPages.customMedia : [];
+        const newItem = {
+          _id: `cm_${Date.now()}`,
+          title: uploadForm.title || compressed.name.replace(/\.[^.]+$/, ''),
+          alt: uploadForm.alt || uploadForm.title || 'Cleaning service photograph',
+          url: dataUrl,
+          section: normalizeSection(uploadForm.section),
+          provider: 'mongodb-settings',
+          createdAt: new Date().toISOString(),
+        };
+        await api.put('/admin/settings', {
+          pagesContent: { ...currentPages, customMedia: [newItem, ...existing] },
+        });
+        uploadedUrl = dataUrl;
+      }
+
       setPendingFile(null);
       setPreviewUrl('');
       setUploadForm({ title: '', alt: '', section: uploadForm.section });
-      setMsg({ type: 'ok', text: `Image uploaded cleanly (${res.data.url || res.data.asset?.url}).` });
+      setMsg({ type: 'ok', text: 'Image saved permanently to MongoDB! You can now assign or use it anywhere on the site.' });
       emitContentUpdated();
       await load();
     } catch (er) {
@@ -2197,7 +2279,14 @@ export function MediaLibrary() {
     if (!confirmed) return;
 
     try {
-      await api.delete(`/admin/media/${asset._id}${inUse ? '?force=true' : ''}`);
+      if (asset.provider === 'mongodb-settings') {
+        const stRes = await api.get('/admin/settings');
+        const currentPages = stRes.data?.pagesContent || {};
+        const nextMedia = (currentPages.customMedia || []).filter((x) => x._id !== asset._id);
+        await api.put('/admin/settings', { pagesContent: { ...currentPages, customMedia: nextMedia } });
+      } else {
+        await api.delete(`/admin/media/${asset._id}${inUse ? '?force=true' : ''}`);
+      }
       emitContentUpdated();
       setMsg({ type: 'ok', text: 'Image deleted.' });
       await load();
@@ -2212,23 +2301,100 @@ export function MediaLibrary() {
     setMsg(null);
     try {
       const file = await prepareUploadFile(rawFile);
-      const fd = new FormData();
-      fd.append('image', file);
-      fd.append('title', asset.title || file.name.replace(/\.[^.]+$/, ''));
-      fd.append('alt', asset.alt || asset.title || '');
-      fd.append('section', normalizeSection(asset.section));
-      const upRes = await api.post('/admin/media/upload', fd);
-      const newUrl = upRes.data?.url;
-      if (!newUrl) throw new Error('Upload did not return image URL');
-      const repRes = await api.post('/admin/media/replace-usage', {
-        oldUrl: asset.url,
-        newUrl,
-        newAlt: asset.alt || '',
-      });
+      let newUrl = '';
+      let updatedCount = 0;
+
+      if (backendSupported) {
+        try {
+          const fd = new FormData();
+          fd.append('image', file);
+          fd.append('title', asset.title || file.name.replace(/\.[^.]+$/, ''));
+          fd.append('alt', asset.alt || asset.title || '');
+          fd.append('section', normalizeSection(asset.section));
+          const upRes = await api.post('/admin/media/upload', fd);
+          newUrl = upRes.data?.url || '';
+          if (newUrl) {
+            const repRes = await api.post('/admin/media/replace-usage', {
+              oldUrl: asset.url,
+              newUrl,
+              newAlt: asset.alt || '',
+            });
+            updatedCount = repRes.data?.updatedCount || 0;
+          }
+        } catch (upErr) {
+          if (upErr.response?.status !== 404) throw upErr;
+          newUrl = '';
+        }
+      }
+
+      if (!newUrl) {
+        newUrl = await fileToCompressedDataUrl(file);
+        const [stRes, svcsRes, areasRes, blogsRes, galRes] = await Promise.all([
+          api.get('/admin/settings'),
+          api.get('/admin/services'),
+          api.get('/admin/areas'),
+          api.get('/admin/blog'),
+          api.get('/admin/gallery'),
+        ]);
+        const s = stRes.data || {};
+        const hc = { ...(s.homeContent || {}) };
+        const ab = { ...(s.aboutContent || {}) };
+        const pc = { ...(s.pagesContent || {}) };
+        const existingMedia = Array.isArray(pc.customMedia) ? pc.customMedia : [];
+        pc.customMedia = [
+          {
+            _id: `cm_${Date.now()}`,
+            title: asset.title || file.name.replace(/\.[^.]+$/, ''),
+            alt: asset.alt || asset.title || '',
+            url: newUrl,
+            section: normalizeSection(asset.section),
+            provider: 'mongodb-settings',
+            createdAt: new Date().toISOString(),
+          },
+          ...existingMedia,
+        ];
+        const settingsPatch = { pagesContent: pc };
+        if (s.logo === asset.url) { settingsPatch.logo = newUrl; updatedCount++; }
+        if (s.favicon === asset.url) { settingsPatch.favicon = newUrl; updatedCount++; }
+        if (s.defaultOgImage === asset.url) { settingsPatch.defaultOgImage = newUrl; updatedCount++; }
+        if (hc.heroImage === asset.url) { hc.heroImage = newUrl; settingsPatch.homeContent = hc; updatedCount++; }
+        if (ab.teamImage === asset.url) { ab.teamImage = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
+        if (ab.equipmentImage1 === asset.url) { ab.equipmentImage1 = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
+        if (ab.equipmentImage2 === asset.url) { ab.equipmentImage2 = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
+        await api.put('/admin/settings', settingsPatch);
+
+        const updates = [];
+        for (const item of svcsRes.data || []) {
+          if (item.heroImage === asset.url) {
+            updates.push(api.put(`/admin/services/${item._id}`, { ...item, heroImage: newUrl }));
+            updatedCount++;
+          }
+        }
+        for (const item of areasRes.data || []) {
+          if (item.heroImage === asset.url) {
+            updates.push(api.put(`/admin/areas/${item._id}`, { ...item, heroImage: newUrl }));
+            updatedCount++;
+          }
+        }
+        for (const item of blogsRes.data || []) {
+          if (item.heroImage === asset.url) {
+            updates.push(api.put(`/admin/blog/${item._id}`, { ...item, heroImage: newUrl }));
+            updatedCount++;
+          }
+        }
+        for (const item of galRes.data || []) {
+          if (item.image === asset.url) {
+            updates.push(api.put(`/admin/gallery/${item._id}`, { ...item, image: newUrl }));
+            updatedCount++;
+          }
+        }
+        if (updates.length) await Promise.all(updates);
+      }
+
       emitContentUpdated();
       setMsg({
         type: 'ok',
-        text: `Replaced "${asset.title}" permanently (${repRes.data?.updatedCount || 0} website reference(s) updated).`,
+        text: `Replaced "${asset.title}" permanently (${updatedCount} website reference(s) updated).`,
       });
       await load();
     } catch (er) {
@@ -2247,7 +2413,7 @@ export function MediaLibrary() {
     return '/admin/sections';
   };
 
-  const allItems = [...assets, ...BUILTIN_MEDIA_ASSETS];
+  const allItems = [...assets, ...customMedia, ...BUILTIN_MEDIA_ASSETS];
   const filtered = sectionFilter === 'all' ? allItems : allItems.filter((a) => a.section === sectionFilter);
 
   return (
