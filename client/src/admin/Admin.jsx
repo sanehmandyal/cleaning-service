@@ -346,9 +346,23 @@ function MediaPickerModal({ open, onClose, onSelect }) {
     setLoading(true);
     Promise.all([
       api.get('/admin/media').then((r) => (Array.isArray(r.data) ? r.data : [])).catch(() => []),
-      api.get('/admin/settings').then((r) => (Array.isArray(r.data?.pagesContent?.customMedia) ? r.data.pagesContent.customMedia : [])).catch(() => []),
+      api
+        .get('/admin/gallery')
+        .then((r) =>
+          (Array.isArray(r.data) ? r.data : [])
+            .filter((g) => g.status !== 'archived' && g.image)
+            .map((g) => ({
+              _id: `gal_${g._id}`,
+              title: g.caption || g.alt || 'Gallery Photo',
+              alt: g.alt || g.caption || '',
+              url: g.image,
+              section: 'gallery',
+              provider: 'mongodb',
+            }))
+        )
+        .catch(() => []),
     ])
-      .then(([mItems, cItems]) => setUploadedItems([...mItems, ...cItems]))
+      .then(([mItems, gItems]) => setUploadedItems([...mItems, ...gItems]))
       .finally(() => setLoading(false));
   }, [open]);
 
@@ -2150,16 +2164,116 @@ export function MediaLibrary() {
   const [copiedId, setCopiedId] = useState(null);
   const [replacingId, setReplacingId] = useState(null);
 
-  const [customMedia, setCustomMedia] = useState([]);
+  const [liveItems, setLiveItems] = useState([]);
 
   const load = useCallback(async () => {
     try {
-      const stRes = await api.get('/admin/settings');
-      const savedMedia = Array.isArray(stRes.data?.pagesContent?.customMedia) ? stRes.data.pagesContent.customMedia : [];
-      setCustomMedia(savedMedia);
+      const [stRes, svcsRes, areasRes, blogsRes, galRes] = await Promise.all([
+        api.get('/admin/settings').catch(() => ({ data: {} })),
+        api.get('/admin/services').catch(() => ({ data: [] })),
+        api.get('/admin/areas').catch(() => ({ data: [] })),
+        api.get('/admin/blog').catch(() => ({ data: [] })),
+        api.get('/admin/gallery').catch(() => ({ data: [] })),
+      ]);
+      const st = stRes.data || {};
+      const hc = st.homeContent || {};
+      const ab = st.aboutContent || {};
+      const items = [
+        {
+          _id: 'live-hero',
+          title: 'Homepage Hero Banner',
+          alt: hc.heroImageAlt || 'Homepage hero',
+          url: hc.heroImage || '/images/hero-home.jpg',
+          section: 'hero',
+          provider: 'mongodb',
+          usedIn: ['Homepage Hero'],
+          builtin: true,
+        },
+        {
+          _id: 'live-about-team',
+          title: 'About Us Team Photo',
+          alt: ab.teamImageAlt || 'About team',
+          url: ab.teamImage || '/images/cleaning-team.jpg',
+          section: 'about',
+          provider: 'mongodb',
+          usedIn: ['About Page'],
+          builtin: true,
+        },
+        {
+          _id: 'live-about-eq1',
+          title: 'About Equipment 1',
+          alt: ab.equipmentImage1Alt || 'Equipment 1',
+          url: ab.equipmentImage1 || '/images/equipment-hepa.jpg',
+          section: 'about',
+          provider: 'mongodb',
+          usedIn: ['About Page'],
+          builtin: true,
+        },
+        {
+          _id: 'live-about-eq2',
+          title: 'About Equipment 2',
+          alt: ab.equipmentImage2Alt || 'Equipment 2',
+          url: ab.equipmentImage2 || '/images/equipment-supplies.jpg',
+          section: 'about',
+          provider: 'mongodb',
+          usedIn: ['About Page'],
+          builtin: true,
+        },
+        ...(svcsRes.data || [])
+          .filter((x) => x.status !== 'archived' && x.heroImage)
+          .map((x) => ({
+            _id: `svc_${x._id}`,
+            title: x.name,
+            alt: x.heroImageAlt || x.name,
+            url: x.heroImage,
+            section: 'services',
+            provider: 'mongodb',
+            usedIn: [`Service: ${x.name}`],
+            builtin: true,
+          })),
+        ...(areasRes.data || [])
+          .filter((x) => x.status !== 'archived' && x.heroImage)
+          .map((x) => ({
+            _id: `area_${x._id}`,
+            title: x.name,
+            alt: x.heroImageAlt || x.name,
+            url: x.heroImage,
+            section: 'areas',
+            provider: 'mongodb',
+            usedIn: [`Location: ${x.name}`],
+            builtin: true,
+          })),
+        ...(blogsRes.data || [])
+          .filter((x) => x.status !== 'archived' && x.heroImage)
+          .map((x) => ({
+            _id: `blog_${x._id}`,
+            title: x.title,
+            alt: x.heroImageAlt || x.title,
+            url: x.heroImage,
+            section: 'blog',
+            provider: 'mongodb',
+            usedIn: [`Blog: ${x.title}`],
+            builtin: true,
+          })),
+        ...(galRes.data || [])
+          .filter((x) => x.status !== 'archived' && x.image)
+          .map((x) => ({
+            _id: `gal_${x._id}`,
+            docId: x._id,
+            sourceKind: 'gallery',
+            title: x.caption || x.alt || 'Gallery Photo',
+            alt: x.alt || x.caption || '',
+            url: x.image,
+            section: 'gallery',
+            provider: 'mongodb',
+            usedIn: ['Website Gallery'],
+          })),
+      ];
+      setLiveItems(items);
     } catch {
-      setCustomMedia([]);
+      setLiveItems([]);
     }
+
     try {
       const [mRes, sRes] = await Promise.all([api.get('/admin/media'), api.get('/admin/media/status')]);
       setAssets(Array.isArray(mRes.data) ? mRes.data : []);
@@ -2169,7 +2283,7 @@ export function MediaLibrary() {
       if (er.response?.status === 404) {
         setBackendSupported(false);
         setAssets([]);
-        setStatusInfo({ provider: 'mongodb-settings', configured: false, maxFileSizeMB: 8 });
+        setStatusInfo(null);
       } else {
         setMsg({ type: 'err', text: 'Failed to load Media Library.' });
       }
@@ -2220,6 +2334,7 @@ export function MediaLibrary() {
       fd.append('section', normalizeSection(uploadForm.section));
 
       let uploadedUrl = '';
+      let savedLocation = 'Gallery';
       if (backendSupported) {
         try {
           const res = await api.post('/admin/media/upload', fd, {
@@ -2233,31 +2348,38 @@ export function MediaLibrary() {
         }
       }
 
+      const sec = normalizeSection(uploadForm.section);
       if (!uploadedUrl) {
         setProgress(50);
-        const dataUrl = await fileToCompressedDataUrl(compressed);
+        uploadedUrl = await fileToCompressedDataUrl(compressed);
+      }
+
+      if (sec === 'hero') {
         const stRes = await api.get('/admin/settings');
-        const currentPages = stRes.data?.pagesContent || {};
-        const existing = Array.isArray(currentPages.customMedia) ? currentPages.customMedia : [];
-        const newItem = {
-          _id: `cm_${Date.now()}`,
-          title: uploadForm.title || compressed.name.replace(/\.[^.]+$/, ''),
+        const hc = { ...(stRes.data?.homeContent || {}), heroImage: uploadedUrl };
+        if (uploadForm.alt) hc.heroImageAlt = uploadForm.alt;
+        await api.put('/admin/settings', { homeContent: hc });
+        savedLocation = 'Homepage Hero';
+      } else if (sec === 'about') {
+        const stRes = await api.get('/admin/settings');
+        const ab = { ...(stRes.data?.aboutContent || {}), teamImage: uploadedUrl };
+        if (uploadForm.alt) ab.teamImageAlt = uploadForm.alt;
+        await api.put('/admin/settings', { aboutContent: ab });
+        savedLocation = 'About Us Page';
+      } else if (!backendSupported || sec === 'gallery') {
+        await api.post('/admin/gallery', {
+          caption: uploadForm.title || compressed.name.replace(/\.[^.]+$/, ''),
           alt: uploadForm.alt || uploadForm.title || 'Cleaning service photograph',
-          url: dataUrl,
-          section: normalizeSection(uploadForm.section),
-          provider: 'mongodb-settings',
-          createdAt: new Date().toISOString(),
-        };
-        await api.put('/admin/settings', {
-          pagesContent: { ...currentPages, customMedia: [newItem, ...existing] },
+          image: uploadedUrl,
+          status: 'published',
         });
-        uploadedUrl = dataUrl;
+        savedLocation = 'Website Gallery (Homepage & /gallery)';
       }
 
       setPendingFile(null);
       setPreviewUrl('');
       setUploadForm({ title: '', alt: '', section: uploadForm.section });
-      setMsg({ type: 'ok', text: 'Image saved permanently to MongoDB! You can now assign or use it anywhere on the site.' });
+      setMsg({ type: 'ok', text: `Image saved permanently in MongoDB and published to ${savedLocation}!` });
       emitContentUpdated();
       await load();
     } catch (er) {
@@ -2287,11 +2409,8 @@ export function MediaLibrary() {
     if (!confirmed) return;
 
     try {
-      if (asset.provider === 'mongodb-settings') {
-        const stRes = await api.get('/admin/settings');
-        const currentPages = stRes.data?.pagesContent || {};
-        const nextMedia = (currentPages.customMedia || []).filter((x) => x._id !== asset._id);
-        await api.put('/admin/settings', { pagesContent: { ...currentPages, customMedia: nextMedia } });
+      if (asset.sourceKind === 'gallery' && asset.docId) {
+        await api.delete(`/admin/gallery/${asset.docId}?permanent=true`);
       } else {
         await api.delete(`/admin/media/${asset._id}${inUse ? '?force=true' : ''}`);
       }
@@ -2347,22 +2466,7 @@ export function MediaLibrary() {
         const s = stRes.data || {};
         const hc = { ...(s.homeContent || {}) };
         const ab = { ...(s.aboutContent || {}) };
-        const pc = { ...(s.pagesContent || {}) };
-        const existingMedia = Array.isArray(pc.customMedia) ? pc.customMedia.filter((m) => m.replacesUrl !== asset.url) : [];
-        pc.customMedia = [
-          {
-            _id: `cm_${Date.now()}`,
-            title: asset.title || file.name.replace(/\.[^.]+$/, ''),
-            alt: asset.alt || asset.title || '',
-            url: newUrl,
-            replacesUrl: asset.url,
-            section: normalizeSection(asset.section),
-            provider: 'mongodb-settings',
-            createdAt: new Date().toISOString(),
-          },
-          ...existingMedia,
-        ];
-        const settingsPatch = { pagesContent: pc };
+        const settingsPatch = {};
         if ((s.logo || '/images/ritesh-logo.png') === asset.url) { settingsPatch.logo = newUrl; updatedCount++; }
         if ((s.favicon || '/favicon.png') === asset.url) { settingsPatch.favicon = newUrl; updatedCount++; }
         if ((s.defaultOgImage || '/images/hero-home.jpg') === asset.url) { settingsPatch.defaultOgImage = newUrl; updatedCount++; }
@@ -2370,7 +2474,9 @@ export function MediaLibrary() {
         if ((ab.teamImage || '/images/cleaning-team.jpg') === asset.url) { ab.teamImage = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
         if ((ab.equipmentImage1 || '/images/equipment-hepa.jpg') === asset.url) { ab.equipmentImage1 = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
         if ((ab.equipmentImage2 || '/images/equipment-supplies.jpg') === asset.url) { ab.equipmentImage2 = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
-        await api.put('/admin/settings', settingsPatch);
+        if (Object.keys(settingsPatch).length > 0) {
+          await api.put('/admin/settings', settingsPatch);
+        }
 
         const updates = [];
         for (const item of svcsRes.data || []) {
@@ -2400,10 +2506,14 @@ export function MediaLibrary() {
         if (updates.length) await Promise.all(updates);
       }
 
+      if (updatedCount === 0) {
+        throw new Error('Could not find any matching website section to update for this image.');
+      }
+
       emitContentUpdated();
       setMsg({
         type: 'ok',
-        text: `Replaced "${asset.title}" permanently (${updatedCount} website reference(s) updated).`,
+        text: `Replaced "${asset.title}" permanently on the live website (${updatedCount} section(s) updated)!`,
       });
       await load();
     } catch (er) {
@@ -2422,9 +2532,7 @@ export function MediaLibrary() {
     return '/admin/sections';
   };
 
-  const replacedSet = new Set(customMedia.map((m) => m.replacesUrl).filter(Boolean));
-  const visibleBuiltins = BUILTIN_MEDIA_ASSETS.filter((b) => !replacedSet.has(b.url));
-  const allItems = [...assets, ...customMedia, ...visibleBuiltins];
+  const allItems = [...assets, ...liveItems];
   const filtered = sectionFilter === 'all' ? allItems : allItems.filter((a) => a.section === sectionFilter);
 
   return (

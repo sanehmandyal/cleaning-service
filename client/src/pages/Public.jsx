@@ -1523,8 +1523,8 @@ export function Home() {
       {/* Optional Integrated Admin & Operations Control Center */}
       {!!hc.showAdminShowcaseOnHome && <AdminPanelSection />}
 
-      {/* Optional Admin-Controlled Project Gallery Section on Home */}
-      {hc.showGalleryOnHome && gallery?.length > 0 && (
+      {/* Project Gallery Section on Home */}
+      {hc.showGalleryOnHome !== false && gallery?.length > 0 && (
         <section className="section">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
             <div>
