@@ -689,6 +689,7 @@ const menu = [
   ['services', 'Services'],
   ['areas', 'Locations'],
   ['gallery', 'Gallery'],
+  ['videos', 'Videos & Showcase'],
   ['testimonials', 'Testimonials'],
   ['blog', 'Blog'],
   ['media', 'Media Library'],
@@ -1408,11 +1409,15 @@ const DEFAULT_VIDEO_SHOWCASE = {
   ],
 };
 
-export function SectionsEditor() {
+export function SectionsEditor({ initialTab = 'hero' }) {
   const [settings, setSettings] = useState(null);
-  const [tab, setTab] = useState('hero');
+  const [tab, setTab] = useState(initialTab);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
   useEffect(() => {
     Promise.all([
@@ -3165,6 +3170,7 @@ export default function AdminRoutes() {
       <Route element={<AdminLayout />}>
         <Route index element={<Dashboard />} />
         <Route path="sections" element={<SectionsEditor />} />
+        <Route path="videos" element={<SectionsEditor initialTab="videos" />} />
         <Route path="pages" element={<PagesEditor />} />
         <Route path="media" element={<MediaLibrary />} />
         <Route path="enquiries" element={<Enquiries />} />
