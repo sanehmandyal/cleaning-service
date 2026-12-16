@@ -1447,12 +1447,10 @@ export function Home() {
             {[
               {
                 src: '/videos/cleaning-showcase.mp4',
-                poster: '/images/hero-home.jpg',
                 label: 'Ritesh Cleaning Service on-site cleaning demonstration video 1',
               },
               {
                 src: '/videos/cleaning-showcase-2.mp4',
-                poster: '/images/service-window.jpg',
                 label: 'Ritesh Cleaning Service on-site cleaning demonstration video 2',
               },
             ].map((vid) => (
@@ -1461,7 +1459,6 @@ export function Home() {
                   controls
                   playsInline
                   preload="metadata"
-                  poster={vid.poster}
                   className="w-full aspect-video object-contain bg-navy-950"
                   aria-label={vid.label}
                 >
@@ -1499,7 +1496,7 @@ export function Home() {
         </section>
       )}
 
-      {/* 3-Step Process: How SparkleClean Pro Works */}
+      {/* 3-Step Process */}
       {hc.showHowItWorksOnHome !== false && <HowItWorksSection />}
 
       {/* Services Grid */}
@@ -1523,23 +1520,8 @@ export function Home() {
         </section>
       )}
 
-      {/* SECTION 2: Real Transformations (Before & After Showcase) */}
-      {hc.showBeforeAfterOnHome !== false && <BeforeAfterShowcase />}
-
-      {/* SECTION 3: Cleaning Toolkit (Engineering Clean & Green Science) */}
-      {hc.showToolkitOnHome !== false && <CleaningToolkit />}
-
-      {/* SECTION 4: 50-Point Room-by-Room Checklist Explorer */}
-      {hc.showChecklistOnHome !== false && <RoomChecklistExplorer />}
-
-      {/* SECTION 5: Cleaner Vetting & Security Standards */}
-      {hc.showVettingOnHome !== false && <CleanerVettingProcess />}
-
       {/* Optional Integrated Admin & Operations Control Center */}
       {!!hc.showAdminShowcaseOnHome && <AdminPanelSection />}
-
-      {/* SECTION 6: Commercial & Office Specialization Hub */}
-      {hc.showCommercialOnHome !== false && <CommercialOfficeFocus />}
 
       {/* Optional Admin-Controlled Project Gallery Section on Home */}
       {hc.showGalleryOnHome && gallery?.length > 0 && (
@@ -1768,10 +1750,10 @@ export function AboutPage() {
           <div className="relative">
             <div className="aspect-[4/3] rounded-3xl overflow-hidden shadow-xl bg-slate-100">
               <SmartImage
-                src={ab.teamImage || '/images/cleaning-team.jpg'}
-                alt={ab.teamImageAlt || 'Two professional residential cleaners wearing uniforms and gloves cleaning a bright kitchen'}
-                w={1395}
-                h={1046}
+                src="/images/transform-living.jpg"
+                alt="Clean living room floor and upholstery"
+                w={1200}
+                h={900}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -2269,17 +2251,6 @@ export function ServiceDetail() {
       </Hero>
       <div className="section grid gap-10 lg:grid-cols-3">
         <article className="lg:col-span-2 space-y-10">
-          <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden shadow-lg bg-slate-100">
-            <SmartImage
-              src={s.heroImage || '/images/service-home.jpg'}
-              alt={s.heroImageAlt || `${s.name} — professional cleaning service`}
-              w={1400}
-              h={788}
-              eager
-              className="w-full h-full object-cover"
-            />
-          </div>
-
           <div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-navy-900">About This Service</h2>
             <div className="mt-4 text-slate-700 leading-relaxed text-base space-y-4">
@@ -2508,17 +2479,6 @@ export function AreaDetail() {
       </Hero>
       <div className="section grid gap-10 lg:grid-cols-3">
         <article className="lg:col-span-2 space-y-8">
-          <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden shadow-lg bg-slate-100">
-            <SmartImage
-              src={a.heroImage || '/images/area-downtown.jpg'}
-              alt={a.heroImageAlt || `${a.name} residential and commercial cleaning area`}
-              w={1200}
-              h={675}
-              eager
-              className="w-full h-full object-cover"
-            />
-          </div>
-
           <div>
             <h2 className="text-2xl font-bold text-navy-900">Local Service Overview</h2>
             <div className="mt-4 text-slate-700 leading-relaxed text-base space-y-4">
