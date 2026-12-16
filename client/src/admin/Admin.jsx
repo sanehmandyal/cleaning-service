@@ -1417,6 +1417,14 @@ export function SectionsEditor() {
         homeContent: settings.homeContent,
         aboutContent: settings.aboutContent,
       });
+      if (
+        (settings.homeContent?.heroImage && r.data?.homeContent?.heroImage !== settings.homeContent.heroImage) ||
+        (settings.aboutContent?.teamImage && r.data?.aboutContent?.teamImage !== settings.aboutContent.teamImage)
+      ) {
+        throw new Error(
+          'Backend server on Render needs to be redeployed (Manual Deploy -> Deploy latest commit) before Homepage & About settings changes can save.'
+        );
+      }
       setSettings((s) => ({ ...s, ...r.data }));
       emitContentUpdated();
       setMsg({ type: 'ok', text: `Saved! Content version #${r.data.contentVersion || ''} synced live to all devices.` });
@@ -2358,13 +2366,19 @@ export function MediaLibrary() {
         const stRes = await api.get('/admin/settings');
         const hc = { ...(stRes.data?.homeContent || {}), heroImage: uploadedUrl };
         if (uploadForm.alt) hc.heroImageAlt = uploadForm.alt;
-        await api.put('/admin/settings', { homeContent: hc });
+        const putRes = await api.put('/admin/settings', { homeContent: hc });
+        if (putRes.data?.homeContent?.heroImage !== uploadedUrl) {
+          throw new Error('Render backend needs redeploy (Manual Deploy -> Deploy latest commit) to save Homepage Hero image.');
+        }
         savedLocation = 'Homepage Hero';
       } else if (sec === 'about') {
         const stRes = await api.get('/admin/settings');
         const ab = { ...(stRes.data?.aboutContent || {}), teamImage: uploadedUrl };
         if (uploadForm.alt) ab.teamImageAlt = uploadForm.alt;
-        await api.put('/admin/settings', { aboutContent: ab });
+        const putRes = await api.put('/admin/settings', { aboutContent: ab });
+        if (putRes.data?.aboutContent?.teamImage !== uploadedUrl) {
+          throw new Error('Render backend needs redeploy (Manual Deploy -> Deploy latest commit) to save About Us image.');
+        }
         savedLocation = 'About Us Page';
       } else if (!backendSupported || sec === 'gallery') {
         await api.post('/admin/gallery', {
@@ -2475,7 +2489,13 @@ export function MediaLibrary() {
         if ((ab.equipmentImage1 || '/images/equipment-hepa.jpg') === asset.url) { ab.equipmentImage1 = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
         if ((ab.equipmentImage2 || '/images/equipment-supplies.jpg') === asset.url) { ab.equipmentImage2 = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
         if (Object.keys(settingsPatch).length > 0) {
-          await api.put('/admin/settings', settingsPatch);
+          const putRes = await api.put('/admin/settings', settingsPatch);
+          if (
+            (settingsPatch.homeContent?.heroImage && putRes.data?.homeContent?.heroImage !== settingsPatch.homeContent.heroImage) ||
+            (settingsPatch.aboutContent?.teamImage && putRes.data?.aboutContent?.teamImage !== settingsPatch.aboutContent.teamImage)
+          ) {
+            throw new Error('Render backend needs redeploy (Manual Deploy -> Deploy latest commit) to save Homepage/About images.');
+          }
         }
 
         const updates = [];
