@@ -1003,6 +1003,7 @@ export function Resource({ name }) {
   const [edit, setEdit] = useState(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [videoUploadingIdx, setVideoUploadingIdx] = useState(null);
   const isContent = CONTENT_RESOURCES.includes(name);
 
   const load = useCallback(() => api.get(`/admin/${name}`).then((r) => setRows(r.data)), [name]);
@@ -1414,6 +1415,7 @@ export function SectionsEditor({ initialTab = 'hero' }) {
   const [tab, setTab] = useState(initialTab);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [videoUploadingIdx, setVideoUploadingIdx] = useState(null);
 
   useEffect(() => {
     setTab(initialTab);
@@ -1519,7 +1521,6 @@ export function SectionsEditor({ initialTab = 'hero' }) {
     ['about', 'About Us Page'],
   ];
 
-  const [videoUploadingIdx, setVideoUploadingIdx] = useState(null);
   const vs = hc.videoShowcase || DEFAULT_VIDEO_SHOWCASE;
   const vsItems = Array.isArray(vs.items) ? vs.items : DEFAULT_VIDEO_SHOWCASE.items;
   const setVsField = (key, val) => setHomeField('videoShowcase', { ...vs, [key]: val });
@@ -2201,6 +2202,7 @@ export function PagesEditor() {
   const [selectedPage, setSelectedPage] = useState('whyChooseUsPage');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [videoUploadingIdx, setVideoUploadingIdx] = useState(null);
 
   useEffect(() => {
     api.get('/admin/settings').then((r) => {
@@ -3108,6 +3110,7 @@ export function Settings() {
   const [s, setS] = useState(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [videoUploadingIdx, setVideoUploadingIdx] = useState(null);
 
   useEffect(() => {
     api.get('/admin/settings').then((r) => setS(r.data));
