@@ -41,7 +41,7 @@ import { useSettings } from '../components/Layout.jsx';
 import { Loading, Missing, Breadcrumbs, Faqs, Checklist, Paragraphs, Img, SmartImage, EnquiryForm, StarRating } from '../components/Shared.jsx';
 import { servicesData, areasData, blogData, defaultHomeContent, defaultAboutContent, defaultPagesContent } from '../data.js';
 
-const getSiteOrigin = () => (typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app');
+const getSiteOrigin = () => (typeof window !== 'undefined' ? window.location.origin : 'https://riteshcleaningservice.in');
 
 const buildBreadcrumbSchema = (origin, items) => ({
   '@context': 'https://schema.org',
@@ -1353,7 +1353,7 @@ export function Home() {
   const promo = hc.promoBanner || {};
   const cta = hc.ctaBanner || defaultHomeContent.ctaBanner;
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://riteshcleaningservice.in';
   const brand = st.businessName || 'Ritesh Cleaning Service';
 
   usePageMeta(
@@ -2205,7 +2205,7 @@ export function ServiceDetail() {
   const all = (allApi && allApi.length > 0) ? allApi : servicesData;
   const areas = (areasApi && areasApi.length > 0) ? areasApi : areasData;
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://riteshcleaningservice.in';
   const serviceSchemas = s
     ? [
         buildWebPageSchema(origin, s.metaTitle || `${s.name} | Ritesh Cleaning Service`, s.metaDescription || s.summary, `/services/${s.slug}`),
@@ -2436,7 +2436,7 @@ export function AreaDetail() {
   const a = aApi || areasData.find((x) => x.slug === slug);
   const svcs = (svcsApi && svcsApi.length > 0) ? svcsApi : servicesData;
   const areas = (areasApi && areasApi.length > 0) ? areasApi : areasData;
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://riteshcleaningservice.in';
   const locSchemas = a
     ? [
         buildWebPageSchema(origin, a.metaTitle || `Cleaning Services in ${a.name} | Ritesh Cleaning Service`, a.metaDescription || a.intro, `/locations/${a.slug}`),
@@ -2773,7 +2773,7 @@ export function BlogPost() {
   const { data: svcsApi } = useApi('/public/services');
   const p = pApi || blogData.find((x) => x.slug === slug);
   const svcs = (svcsApi && svcsApi.length > 0) ? svcsApi : servicesData;
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cleaning-service-amber-six.vercel.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://riteshcleaningservice.in';
   const blogSchema = p
     ? [
         buildWebPageSchema(origin, p.metaTitle || p.title, p.metaDescription || p.excerpt, `/blog/${p.slug}`),

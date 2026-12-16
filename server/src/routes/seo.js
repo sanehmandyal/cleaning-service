@@ -6,7 +6,7 @@ import { getSettings } from '../utils/settings.js';
 
 const router = Router();
 const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const siteUrl = () => (process.env.SITE_URL || 'https://cleaning-service-amber-six.vercel.app').replace(/\/$/, '');
+const siteUrl = () => (process.env.SITE_URL || 'https://riteshcleaningservice.in').replace(/\/$/, '');
 
 const STATIC = {
   '/': { title: null, desc: null, h1: null },

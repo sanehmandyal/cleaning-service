@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { api } from './api.js';
 
 let lastKnownVersion = null;
-const DEFAULT_SITE_URL = 'https://cleaning-service-amber-six.vercel.app';
+const DEFAULT_SITE_URL = 'https://riteshcleaningservice.in';
 
 export function useApi(url, deps = []) {
   const [state, set] = useState({ data: null, loading: true, error: null });
