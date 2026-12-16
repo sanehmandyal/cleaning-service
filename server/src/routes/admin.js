@@ -370,6 +370,61 @@ admin.get('/media', wrap(async (q, res) => {
   res.json(assets.map((a) => ({ ...a, usedIn: usage.get(a.url) || [] })));
 }));
 
+admin.post('/media/replace-usage', requireAuth(['admin']), wrap(async (q, res) => {
+  const oldUrl = String(q.body?.oldUrl || '').trim();
+  const newUrl = String(q.body?.newUrl || '').trim();
+  const newAlt = typeof q.body?.newAlt === 'string' ? q.body.newAlt.trim().slice(0, 240) : '';
+  if (!oldUrl || !newUrl) {
+    const e = new Error('oldUrl and newUrl are required');
+    e.status = 400;
+    throw e;
+  }
+
+  let updatedCount = 0;
+  const updSvc = await Service.updateMany({ heroImage: oldUrl }, { $set: { heroImage: newUrl, ...(newAlt ? { heroImageAlt: newAlt } : {}) } });
+  updatedCount += updSvc.modifiedCount || 0;
+
+  const updArea = await ServiceArea.updateMany({ heroImage: oldUrl }, { $set: { heroImage: newUrl, ...(newAlt ? { heroImageAlt: newAlt } : {}) } });
+  updatedCount += updArea.modifiedCount || 0;
+
+  const updBlog = await BlogPost.updateMany({ heroImage: oldUrl }, { $set: { heroImage: newUrl, ...(newAlt ? { heroImageAlt: newAlt } : {}) } });
+  updatedCount += updBlog.modifiedCount || 0;
+
+  const updGal = await GalleryItem.updateMany({ image: oldUrl }, { $set: { image: newUrl, ...(newAlt ? { alt: newAlt } : {}) } });
+  updatedCount += updGal.modifiedCount || 0;
+
+  const currentDoc = await getSettings();
+  const s = currentDoc.toObject ? currentDoc.toObject() : currentDoc;
+  const setObj = {};
+  if (s.logo === oldUrl) setObj.logo = newUrl;
+  if (s.favicon === oldUrl) setObj.favicon = newUrl;
+  if (s.defaultOgImage === oldUrl) setObj.defaultOgImage = newUrl;
+  if (s.homeContent?.heroImage === oldUrl) {
+    setObj['homeContent.heroImage'] = newUrl;
+    if (newAlt) setObj['homeContent.heroImageAlt'] = newAlt;
+  }
+  if (s.aboutContent?.teamImage === oldUrl) {
+    setObj['aboutContent.teamImage'] = newUrl;
+    if (newAlt) setObj['aboutContent.teamImageAlt'] = newAlt;
+  }
+  if (s.aboutContent?.equipmentImage1 === oldUrl) {
+    setObj['aboutContent.equipmentImage1'] = newUrl;
+    if (newAlt) setObj['aboutContent.equipmentImage1Alt'] = newAlt;
+  }
+  if (s.aboutContent?.equipmentImage2 === oldUrl) {
+    setObj['aboutContent.equipmentImage2'] = newUrl;
+    if (newAlt) setObj['aboutContent.equipmentImage2Alt'] = newAlt;
+  }
+  if (Object.keys(setObj).length > 0) {
+    await SiteSettings.updateOne({ key: 'main' }, { $set: setObj });
+    updatedCount += Object.keys(setObj).length;
+  }
+
+  await bumpContentVersion();
+  log(q, 'replace-image', 'media', `${oldUrl} -> ${newUrl}`);
+  res.json({ ok: true, updatedCount });
+}));
+
 admin.post('/media/upload', uploadMem.single('image'), wrap(async (q, res) => {
   const asset = await handleImageUpload(q, {
     title: q.body?.title,

@@ -2096,6 +2096,7 @@ export function MediaLibrary() {
   const [editDraft, setEditDraft] = useState({});
   const [msg, setMsg] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
+  const [replacingId, setReplacingId] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -2204,6 +2205,47 @@ export function MediaLibrary() {
       setMsg({ type: 'err', text: er.response?.data?.error || 'Failed to delete image.' });
     }
   }
+
+  async function replaceCardImage(asset, rawFile) {
+    if (!rawFile) return;
+    setReplacingId(asset._id);
+    setMsg(null);
+    try {
+      const file = await prepareUploadFile(rawFile);
+      const fd = new FormData();
+      fd.append('image', file);
+      fd.append('title', asset.title || file.name.replace(/\.[^.]+$/, ''));
+      fd.append('alt', asset.alt || asset.title || '');
+      fd.append('section', normalizeSection(asset.section));
+      const upRes = await api.post('/admin/media/upload', fd);
+      const newUrl = upRes.data?.url;
+      if (!newUrl) throw new Error('Upload did not return image URL');
+      const repRes = await api.post('/admin/media/replace-usage', {
+        oldUrl: asset.url,
+        newUrl,
+        newAlt: asset.alt || '',
+      });
+      emitContentUpdated();
+      setMsg({
+        type: 'ok',
+        text: `Replaced "${asset.title}" permanently (${repRes.data?.updatedCount || 0} website reference(s) updated).`,
+      });
+      await load();
+    } catch (er) {
+      setMsg({ type: 'err', text: er.response?.data?.error || er.message || 'Failed to replace image.' });
+    } finally {
+      setReplacingId(null);
+    }
+  }
+
+  const sectionEditPath = (sec) => {
+    if (sec === 'services') return '/admin/services';
+    if (sec === 'areas') return '/admin/areas';
+    if (sec === 'blog') return '/admin/blog';
+    if (sec === 'gallery') return '/admin/gallery';
+    if (sec === 'brand') return '/admin/settings';
+    return '/admin/sections';
+  };
 
   const allItems = [...assets, ...BUILTIN_MEDIA_ASSETS];
   const filtered = sectionFilter === 'all' ? allItems : allItems.filter((a) => a.section === sectionFilter);
@@ -2421,19 +2463,39 @@ export function MediaLibrary() {
                 </div>
               </div>
 
-              <div className="border-t border-slate-100 px-4 py-2.5 bg-slate-50/70 flex items-center justify-between text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(a.url);
-                    setCopiedId(a._id);
-                    setTimeout(() => setCopiedId(null), 1500);
-                  }}
-                  className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-brand"
-                >
-                  {copiedId === a._id ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
-                  {copiedId === a._id ? 'Copied' : 'Copy URL'}
-                </button>
+              <div className="border-t border-slate-100 px-4 py-2.5 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-3">
+                  <label className="inline-flex items-center gap-1 font-semibold text-brand cursor-pointer hover:underline">
+                    <Upload size={13} />
+                    <span>{replacingId === a._id ? 'Replacing…' : 'Replace Photo'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={replacingId === a._id}
+                      className="sr-only"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        if (f) replaceCardImage(a, f);
+                      }}
+                    />
+                  </label>
+                  <Link to={sectionEditPath(a.section)} className="font-semibold text-navy-900 hover:text-brand hover:underline">
+                    Edit Text
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(a.url);
+                      setCopiedId(a._id);
+                      setTimeout(() => setCopiedId(null), 1500);
+                    }}
+                    className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-brand"
+                  >
+                    {copiedId === a._id ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                    {copiedId === a._id ? 'Copied' : 'URL'}
+                  </button>
+                </div>
                 {!a.builtin && (
                   <div className="flex items-center gap-3">
                     <button
