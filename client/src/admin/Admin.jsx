@@ -16,7 +16,8 @@ import {
   HardDrive,
   Copy,
   Check,
-  Plus
+  Plus,
+  Menu
 } from 'lucide-react';
 import { api, getToken, setToken, emitContentUpdated } from '../api.js';
 import { usePageMeta } from '../hooks.js';
@@ -618,22 +619,15 @@ export function Login() {
 
 const menu = [
   ['', 'Dashboard'],
-  ['sections', 'Homepage & About CMS'],
-  ['pages', 'All Pages CMS'],
-  ['media', 'Media Library'],
+  ['sections', 'Homepage & About'],
   ['services', 'Services'],
+  ['areas', 'Locations'],
   ['gallery', 'Gallery'],
   ['testimonials', 'Testimonials'],
-  ['areas', 'Service areas'],
   ['blog', 'Blog'],
+  ['media', 'Media Library'],
   ['enquiries', 'Enquiries'],
   ['settings', 'Site Settings'],
-  ['seo', 'SEO audit'],
-  ['seotasks', 'Keyword map'],
-  ['redirects', 'Redirects'],
-  ['backlinks', 'Backlinks'],
-  ['citations', 'Citations'],
-  ['outreach', 'Outreach'],
 ];
 
 export function AdminLayout() {
@@ -643,18 +637,29 @@ export function AdminLayout() {
   if (!getToken()) return <Navigate to="/admin/login" replace />;
   return (
     <div className="min-h-screen bg-slate-50 md:flex">
-      <div className="flex items-center justify-between bg-navy-900 px-4 py-3 text-white md:hidden sticky top-0 z-30 shadow">
-        <span className="font-bold flex items-center gap-2">
-          <Globe size={18} className="text-brand-100" /> CMS Admin
+      <div className="flex items-center justify-between bg-navy-900 px-4 py-2.5 text-white md:hidden sticky top-0 z-30 shadow-md">
+        <span className="font-bold flex items-center gap-2.5 text-sm">
+          <img src="/images/ritesh-logo.png" alt="Ritesh Cleaning Service" className="h-8 w-8 rounded-full object-contain bg-white" />
+          Ritesh CMS
         </span>
-        <button className="rounded-lg border border-white/30 px-3 py-1.5 text-xs font-semibold" onClick={() => setOpen(!open)} aria-expanded={open}>
-          {open ? 'Close' : 'Menu'}
+        <button
+          type="button"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 min-h-[44px] text-xs font-semibold"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-label={open ? 'Close admin menu' : 'Open admin menu'}
+        >
+          {open ? <X size={18} /> : <Menu size={18} />}
+          <span>{open ? 'Close' : 'Menu'}</span>
         </button>
       </div>
-      <aside className={`${open ? 'block' : 'hidden'} w-full bg-navy-900 p-4 text-sm text-slate-200 md:block md:w-60 md:shrink-0`}>
-        <div className="mb-4 hidden md:block">
-          <p className="text-lg font-bold text-white">Ritesh CMS</p>
-          <p className="text-[11px] text-teal-200/80">Live synchronized across all devices</p>
+      <aside className={`${open ? 'block' : 'hidden'} w-full bg-navy-900 p-4 text-sm text-slate-200 md:block md:w-64 md:shrink-0`}>
+        <div className="mb-5 hidden md:flex items-center gap-3 px-1">
+          <img src="/images/ritesh-logo.png" alt="Ritesh Cleaning Service" className="h-10 w-10 rounded-full object-contain bg-white shrink-0" />
+          <div>
+            <p className="text-base font-bold text-white leading-tight">Ritesh CMS</p>
+            <p className="text-[11px] text-sky-200/80">Website Management</p>
+          </div>
         </div>
         <nav aria-label="Admin" className="space-y-1">
           {menu.map(([to, l]) => (
@@ -664,7 +669,7 @@ export function AdminLayout() {
               to={`/admin/${to}`}
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
-                `block rounded-lg px-3 py-2 transition ${isActive ? 'bg-brand text-white font-semibold' : 'hover:bg-white/10 text-slate-200'}`
+                `flex items-center rounded-xl px-3.5 py-2.5 min-h-[44px] transition ${isActive ? 'bg-brand text-white font-semibold shadow-sm' : 'hover:bg-white/10 text-slate-200'}`
               }
             >
               {l}
@@ -672,11 +677,12 @@ export function AdminLayout() {
           ))}
         </nav>
         <div className="mt-6 pt-4 border-t border-white/10 space-y-2">
-          <Link to="/" className="block px-3 text-xs text-brand-100 hover:underline">
+          <Link to="/" className="flex items-center min-h-[40px] px-3 text-xs text-sky-200 hover:underline">
             ← View public website
           </Link>
           <button
-            className="block px-3 text-xs text-slate-400 hover:text-white underline"
+            type="button"
+            className="flex items-center min-h-[40px] px-3 text-xs text-slate-400 hover:text-white underline"
             onClick={() => {
               setToken(null);
               nav('/admin/login');
@@ -686,7 +692,7 @@ export function AdminLayout() {
           </button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 p-4 md:p-8">
+      <main className="min-w-0 flex-1 p-4 sm:p-6 md:p-8">
         <Outlet />
       </main>
     </div>
@@ -694,28 +700,26 @@ export function AdminLayout() {
 }
 
 // -------------------------------------------------------------
-// DASHBOARD & SEO AUDIT
+// DASHBOARD
 // -------------------------------------------------------------
 export function Dashboard() {
   const [d, setD] = useState(null);
-  const [a, setA] = useState(null);
   const [mediaStatus, setMediaStatus] = useState(null);
 
   useEffect(() => {
     api.get('/admin/dashboard').then((r) => setD(r.data));
-    api.get('/admin/seo-audit').then((r) => setA(r.data));
     api
       .get('/admin/media/status')
       .then((r) => setMediaStatus(r.data))
       .catch(() => setMediaStatus({ provider: 'unavailable', configured: false }));
   }, []);
 
-  if (!d) return <p>Loading…</p>;
-  const cnt = (arr, k) => arr.find((x) => x._id === k)?.n || 0;
+  if (!d) return <p className="text-sm text-slate-500">Loading…</p>;
+  const cnt = (arr, k) => (arr || []).find((x) => x._id === k)?.n || 0;
   const Tile = ({ t, v, to }) => (
     <Link to={to} className="card block hover:border-brand transition">
-      <p className="text-sm text-slate-500">{t}</p>
-      <p className="mt-1 text-3xl font-bold text-navy-900">{v}</p>
+      <p className="text-xs sm:text-sm text-slate-500">{t}</p>
+      <p className="mt-1 text-2xl sm:text-3xl font-bold text-navy-900">{v}</p>
     </Link>
   );
 
@@ -725,7 +729,7 @@ export function Dashboard() {
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Central MongoDB CMS — changes published here appear immediately on mobile, tablet, and desktop visitors.
+            Manage your website content, enquiries, services, and photos from any device.
           </p>
         </div>
         {mediaStatus && (
@@ -739,60 +743,39 @@ export function Dashboard() {
             {mediaStatus.configured
               ? 'Cloudinary Cloud Active'
               : mediaStatus.provider === 'unavailable'
-                ? 'Render API Needs Redeploy for Media Library'
-                : 'Local Server Fallback'}
+                ? 'Media API Unavailable'
+                : 'Local Server Storage'}
           </div>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <Tile t="New enquiries" v={d.enquiries.new} to="/admin/enquiries" />
-        <Tile t="All enquiries" v={d.enquiries.total} to="/admin/enquiries" />
+        <Tile t="Total enquiries" v={d.enquiries.total} to="/admin/enquiries" />
         <Tile t="Published services" v={cnt(d.services, 'published')} to="/admin/services" />
         <Tile t="Draft services" v={cnt(d.services, 'draft')} to="/admin/services" />
-        <Tile t="Published areas" v={cnt(d.areas, 'published')} to="/admin/areas" />
-        <Tile t="Published posts" v={cnt(d.posts, 'published')} to="/admin/blog" />
-        <Tile t="Verified backlinks" v={cnt(d.backlinks, 'verified-live')} to="/admin/backlinks" />
-        <Tile t="Verified citations" v={cnt(d.citations, 'verified-live')} to="/admin/citations" />
+        <Tile t="Published locations" v={cnt(d.areas, 'published')} to="/admin/areas" />
+        <Tile t="Published blog posts" v={cnt(d.posts, 'published')} to="/admin/blog" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="card">
-          <h2 className="text-lg font-bold text-navy-900">Quick CMS Shortcuts</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Link to="/admin/sections" className="rounded-xl border border-slate-200 p-3.5 hover:border-brand transition">
-              <p className="font-semibold text-sm text-navy-900">Homepage & About CMS</p>
-              <p className="text-xs text-slate-500 mt-1">Hero photo, promo banner, toolkit, checklist, vetting & About page</p>
-            </Link>
-            <Link to="/admin/pages" className="rounded-xl border border-slate-200 p-3.5 hover:border-brand transition">
-              <p className="font-semibold text-sm text-navy-900">All Public Pages CMS</p>
-              <p className="text-xs text-slate-500 mt-1">Edit Why Choose Us, Packages, FAQs, Contact, Privacy & Terms</p>
-            </Link>
-            <Link to="/admin/media" className="rounded-xl border border-slate-200 p-3.5 hover:border-brand transition">
-              <p className="font-semibold text-sm text-navy-900">Upload & Manage Images</p>
-              <p className="text-xs text-slate-500 mt-1">Upload from phone/PC, browse site library & inspect usage</p>
-            </Link>
-            <Link to="/admin/services" className="rounded-xl border border-slate-200 p-3.5 hover:border-brand transition">
-              <p className="font-semibold text-sm text-navy-900">Services & Settings</p>
-              <p className="text-xs text-slate-500 mt-1">Manage cleaning services, logo, phone, WhatsApp & SEO</p>
-            </Link>
-          </div>
-        </div>
-
-        <div className="card">
-          <h2 className="text-lg font-bold text-navy-900">SEO Issues {a && `(${a.issueCount})`}</h2>
-          {a && (
-            <ul className="mt-3 max-h-52 space-y-1 overflow-auto text-sm">
-              {a.issues.slice(0, 12).map((i, n) => (
-                <li key={n}>
-                  <code>{i.path}</code>: {i.issue}
-                </li>
-              ))}
-              {!a.issues.length && <li className="text-emerald-700 font-medium">No issues found in {a.checkedPages} published pages.</li>}
-            </ul>
-          )}
-          <Link to="/admin/seo" className="mt-3 inline-block text-sm text-brand font-semibold">
-            Full audit →
+      <div className="card">
+        <h2 className="text-lg font-bold text-navy-900">Quick Actions</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Link to="/admin/sections" className="rounded-xl border border-slate-200 p-4 hover:border-brand transition">
+            <p className="font-semibold text-sm text-navy-900">Homepage &amp; About</p>
+            <p className="text-xs text-slate-500 mt-1">Hero photo, text, and About Us details</p>
+          </Link>
+          <Link to="/admin/services" className="rounded-xl border border-slate-200 p-4 hover:border-brand transition">
+            <p className="font-semibold text-sm text-navy-900">Services</p>
+            <p className="text-xs text-slate-500 mt-1">Add, edit, or publish cleaning services</p>
+          </Link>
+          <Link to="/admin/media" className="rounded-xl border border-slate-200 p-4 hover:border-brand transition">
+            <p className="font-semibold text-sm text-navy-900">Media Library</p>
+            <p className="text-xs text-slate-500 mt-1">Upload photos directly from phone or PC</p>
+          </Link>
+          <Link to="/admin/settings" className="rounded-xl border border-slate-200 p-4 hover:border-brand transition">
+            <p className="font-semibold text-sm text-navy-900">Site Settings</p>
+            <p className="text-xs text-slate-500 mt-1">Logo, phone, WhatsApp, address &amp; SEO</p>
           </Link>
         </div>
       </div>
@@ -800,21 +783,22 @@ export function Dashboard() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card">
           <h2 className="text-lg font-bold text-navy-900">Enquiries by service</h2>
-          <ul className="mt-3 text-sm space-y-1">
+          <ul className="mt-3 text-sm space-y-1.5">
             {d.byService.map((b) => (
-              <li key={b._id}>
-                {b._id}: {b.n}
+              <li key={b._id} className="flex justify-between border-b border-slate-100 pb-1 last:border-0">
+                <span>{b._id}</span>
+                <span className="font-semibold text-navy-900">{b.n}</span>
               </li>
             ))}
-            {!d.byService.length && <li className="text-slate-500">No data yet.</li>}
+            {!d.byService.length && <li className="text-slate-500">No enquiries yet.</li>}
           </ul>
         </div>
         <div className="card">
-          <h2 className="text-lg font-bold text-navy-900">Recent admin activity</h2>
-          <ul className="mt-3 text-sm space-y-1 max-h-52 overflow-auto">
+          <h2 className="text-lg font-bold text-navy-900">Recent updates</h2>
+          <ul className="mt-3 text-sm space-y-1.5 max-h-52 overflow-auto">
             {d.recent.map((r) => (
-              <li key={r._id}>
-                {r.user} · {r.action} · {r.entity}
+              <li key={r._id} className="text-slate-600">
+                <span className="font-medium text-navy-900">{r.user}</span> · {r.action} · {r.entity}
               </li>
             ))}
             {!d.recent.length && <li className="text-slate-500">None yet.</li>}
@@ -1095,7 +1079,69 @@ export function Resource({ name }) {
         </div>
       )}
 
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {/* Mobile-friendly card list */}
+      <div className="mt-4 space-y-3 md:hidden">
+        {rows.map((r) => {
+          const thumb = r.heroImage || r.image;
+          const primaryCol = cfg.cols[0];
+          return (
+            <div key={r._id} className="card !p-4 space-y-3">
+              <div className="flex items-start gap-3">
+                {isContent && thumb && (
+                  <img
+                    src={resolveImageUrl(thumb)}
+                    alt=""
+                    onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
+                    className="h-14 w-20 rounded-lg object-cover border border-slate-200 shrink-0"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-navy-900 truncate">{String(r[primaryCol] ?? 'Untitled')}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    {r.status && (
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-0.5 font-semibold capitalize ${
+                          r.status === 'published'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : r.status === 'draft'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {r.status}
+                      </span>
+                    )}
+                    {cfg.cols.slice(1).filter((c) => c !== 'status').map((c) => (
+                      <span key={c} className="truncate">
+                        {c.toLowerCase().includes('date') && r[c] ? dateIn(r[c]) : String(r[c] ?? '')}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                <button type="button" className="btn btn-primary !py-2 !px-3.5 text-xs flex-1" onClick={() => setEdit(r)}>
+                  Edit
+                </button>
+                {isContent && (
+                  <button type="button" onClick={() => togglePublish(r)} className="btn btn-ghost !py-2 !px-3.5 text-xs flex-1">
+                    {r.status === 'published' ? 'Unpublish' : 'Publish'}
+                  </button>
+                )}
+                <button type="button" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 min-h-[40px]" onClick={() => del(r, true)}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          );
+        })}
+        {!rows.length && (
+          <div className="card text-center text-sm text-slate-500">Nothing here yet.</div>
+        )}
+      </div>
+
+      {/* Desktop table */}
+      <div className="mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b bg-slate-50 text-slate-600">
