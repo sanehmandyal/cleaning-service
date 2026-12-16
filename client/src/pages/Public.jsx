@@ -1337,14 +1337,39 @@ export const ServiceCard = ({ s }) => (
   </Link>
 );
 
+function parseSectionOverrides(gallery) {
+  const map = {};
+  for (const g of gallery || []) {
+    if (g.serviceSlug === '__cms_override__' && g.areaSlug) {
+      let parsed = {};
+      try {
+        if (g.caption && g.caption.startsWith('{')) parsed = JSON.parse(g.caption);
+      } catch { /* ignore */ }
+      map[g.areaSlug] = { image: g.image, alt: g.alt, ...parsed };
+    }
+  }
+  return map;
+}
+
 export function Home() {
   const st = useSettings();
-  const hc = st.homeContent || defaultHomeContent;
+  const baseHc = st.homeContent || defaultHomeContent;
   const { data: servicesDataApi } = useApi('/public/services');
   const { data: areasDataApi } = useApi('/public/areas');
   const { data: reviews } = useApi('/public/testimonials');
-  const { data: gallery } = useApi('/public/gallery');
+  const { data: galleryRaw } = useApi('/public/gallery');
   const { data: blogsDataApi } = useApi('/public/blog');
+
+  const overrides = parseSectionOverrides(galleryRaw);
+  const hc = overrides.homeHero
+    ? {
+        ...baseHc,
+        ...overrides.homeHero,
+        heroImage: overrides.homeHero.image || baseHc.heroImage,
+        heroImageAlt: overrides.homeHero.alt || baseHc.heroImageAlt,
+      }
+    : baseHc;
+  const gallery = (galleryRaw || []).filter((g) => g.serviceSlug !== '__cms_override__');
 
   const services = servicesDataApi !== null ? servicesDataApi : servicesData;
   const areas = areasDataApi !== null ? areasDataApi : areasData;
@@ -1704,7 +1729,16 @@ export function ContactLines({ light = false }) {
 // -------------------------------------------------------------
 export function AboutPage() {
   const st = useSettings();
-  const ab = st.aboutContent || defaultAboutContent;
+  const baseAb = st.aboutContent || defaultAboutContent;
+  const { data: galleryRaw } = useApi('/public/gallery');
+  const overrides = parseSectionOverrides(galleryRaw);
+  const ab = {
+    ...baseAb,
+    ...(overrides.aboutTeam || {}),
+    ...(overrides.aboutTeam?.image ? { teamImage: overrides.aboutTeam.image, teamImageAlt: overrides.aboutTeam.alt || baseAb.teamImageAlt } : {}),
+    ...(overrides.aboutEq1?.image ? { equipmentImage1: overrides.aboutEq1.image, equipmentImage1Alt: overrides.aboutEq1.alt || baseAb.equipmentImage1Alt } : {}),
+    ...(overrides.aboutEq2?.image ? { equipmentImage2: overrides.aboutEq2.image, equipmentImage2Alt: overrides.aboutEq2.alt || baseAb.equipmentImage2Alt } : {}),
+  };
   const storyParagraphs = Array.isArray(ab.storyParagraphs) && ab.storyParagraphs.length > 0
     ? ab.storyParagraphs
     : defaultAboutContent.storyParagraphs;
@@ -2557,7 +2591,7 @@ export function Gallery() {
     ],
   });
 
-  const items = data || [];
+  const items = (data || []).filter((g) => g.serviceSlug !== '__cms_override__');
   const serviceOptions = (servicesApi && servicesApi.length > 0 ? servicesApi : servicesData).map((s) => [s.slug, s.name]);
   const filtered = filter === 'all' ? items : items.filter((x) => x.serviceSlug === filter);
 

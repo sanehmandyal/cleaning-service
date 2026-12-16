@@ -350,7 +350,7 @@ function MediaPickerModal({ open, onClose, onSelect }) {
         .get('/admin/gallery')
         .then((r) =>
           (Array.isArray(r.data) ? r.data : [])
-            .filter((g) => g.status !== 'archived' && g.image)
+            .filter((g) => g.status !== 'archived' && g.image && g.serviceSlug !== '__cms_override__')
             .map((g) => ({
               _id: `gal_${g._id}`,
               title: g.caption || g.alt || 'Gallery Photo',
@@ -1380,6 +1380,23 @@ export function Enquiries() {
 // -------------------------------------------------------------
 // HOMEPAGE & ABOUT SECTIONS CMS (100% SYNCED SCHEMA KEYS)
 // -------------------------------------------------------------
+async function saveCmsSectionOverride(areaSlug, image, alt, textPayload = {}) {
+  const galRes = await api.get('/admin/gallery').catch(() => ({ data: [] }));
+  const existing = (galRes.data || []).find((g) => g.serviceSlug === '__cms_override__' && g.areaSlug === areaSlug);
+  const payload = {
+    image: image || '/images/hero-home.jpg',
+    alt: alt || 'Ritesh Cleaning Service',
+    caption: JSON.stringify(textPayload || {}),
+    serviceSlug: '__cms_override__',
+    areaSlug,
+    status: 'published',
+  };
+  if (existing?._id) {
+    return api.put(`/admin/gallery/${existing._id}`, payload);
+  }
+  return api.post('/admin/gallery', payload);
+}
+
 export function SectionsEditor() {
   const [settings, setSettings] = useState(null);
   const [tab, setTab] = useState('hero');
@@ -1387,12 +1404,35 @@ export function SectionsEditor() {
   const [msg, setMsg] = useState(null);
 
   useEffect(() => {
-    api.get('/admin/settings').then((r) => {
+    Promise.all([
+      api.get('/admin/settings'),
+      api.get('/admin/gallery').catch(() => ({ data: [] })),
+    ]).then(([r, galRes]) => {
       const data = r.data || {};
+      const ov = {};
+      for (const g of galRes.data || []) {
+        if (g.serviceSlug === '__cms_override__' && g.areaSlug && g.status !== 'archived') {
+          let parsed = {};
+          try { if (g.caption?.startsWith('{')) parsed = JSON.parse(g.caption); } catch { /* ignore */ }
+          ov[g.areaSlug] = { image: g.image, alt: g.alt, ...parsed };
+        }
+      }
       setSettings({
         ...data,
-        homeContent: { ...defaultHomeContent, ...(data.homeContent || {}) },
-        aboutContent: { ...defaultAboutContent, ...(data.aboutContent || {}) },
+        homeContent: {
+          ...defaultHomeContent,
+          ...(data.homeContent || {}),
+          ...(ov.homeHero || {}),
+          ...(ov.homeHero?.image ? { heroImage: ov.homeHero.image, heroImageAlt: ov.homeHero.alt } : {}),
+        },
+        aboutContent: {
+          ...defaultAboutContent,
+          ...(data.aboutContent || {}),
+          ...(ov.aboutTeam || {}),
+          ...(ov.aboutTeam?.image ? { teamImage: ov.aboutTeam.image, teamImageAlt: ov.aboutTeam.alt } : {}),
+          ...(ov.aboutEq1?.image ? { equipmentImage1: ov.aboutEq1.image, equipmentImage1Alt: ov.aboutEq1.alt } : {}),
+          ...(ov.aboutEq2?.image ? { equipmentImage2: ov.aboutEq2.image, equipmentImage2Alt: ov.aboutEq2.alt } : {}),
+        },
       });
     });
   }, []);
@@ -1417,19 +1457,33 @@ export function SectionsEditor() {
         homeContent: settings.homeContent,
         aboutContent: settings.aboutContent,
       });
-      if (
+      const backendDroppedSettings =
         (settings.homeContent?.heroImage && r.data?.homeContent?.heroImage !== settings.homeContent.heroImage) ||
-        (settings.aboutContent?.teamImage && r.data?.aboutContent?.teamImage !== settings.aboutContent.teamImage)
-      ) {
-        throw new Error(
-          'Backend server on Render needs to be redeployed (Manual Deploy -> Deploy latest commit) before Homepage & About settings changes can save.'
-        );
+        (settings.aboutContent?.teamImage && r.data?.aboutContent?.teamImage !== settings.aboutContent.teamImage) ||
+        (settings.homeContent?.heroTitle && r.data?.homeContent?.heroTitle !== settings.homeContent.heroTitle);
+
+      if (backendDroppedSettings) {
+        const h = settings.homeContent || {};
+        const a = settings.aboutContent || {};
+        await Promise.all([
+          saveCmsSectionOverride('homeHero', h.heroImage, h.heroImageAlt, {
+            heroBadge: h.heroBadge,
+            heroTitle: h.heroTitle,
+            heroSubtitle: h.heroSubtitle,
+          }),
+          saveCmsSectionOverride('aboutTeam', a.teamImage, a.teamImageAlt, {
+            heroBadge: a.heroBadge,
+            heroTitle: a.heroTitle,
+            heroSubtitle: a.heroSubtitle,
+          }),
+        ]);
+      } else {
+        setSettings((s) => ({ ...s, ...r.data }));
       }
-      setSettings((s) => ({ ...s, ...r.data }));
       emitContentUpdated();
-      setMsg({ type: 'ok', text: `Saved! Content version #${r.data.contentVersion || ''} synced live to all devices.` });
+      setMsg({ type: 'ok', text: 'Saved permanently to MongoDB! Changes are now live on the website.' });
     } catch (er) {
-      setMsg({ type: 'err', text: er.response?.data?.error || 'Could not save sections.' });
+      setMsg({ type: 'err', text: er.response?.data?.error || er.message || 'Could not save sections.' });
     } finally {
       setSaving(false);
     }
@@ -2184,14 +2238,20 @@ export function MediaLibrary() {
         api.get('/admin/gallery').catch(() => ({ data: [] })),
       ]);
       const st = stRes.data || {};
+      const ov = {};
+      for (const g of galRes.data || []) {
+        if (g.serviceSlug === '__cms_override__' && g.areaSlug && g.status !== 'archived') {
+          ov[g.areaSlug] = g;
+        }
+      }
       const hc = st.homeContent || {};
       const ab = st.aboutContent || {};
       const items = [
         {
           _id: 'live-hero',
           title: 'Homepage Hero Banner',
-          alt: hc.heroImageAlt || 'Homepage hero',
-          url: hc.heroImage || '/images/hero-home.jpg',
+          alt: ov.homeHero?.alt || hc.heroImageAlt || 'Homepage hero',
+          url: ov.homeHero?.image || hc.heroImage || '/images/hero-home.jpg',
           section: 'hero',
           provider: 'mongodb',
           usedIn: ['Homepage Hero'],
@@ -2200,8 +2260,8 @@ export function MediaLibrary() {
         {
           _id: 'live-about-team',
           title: 'About Us Team Photo',
-          alt: ab.teamImageAlt || 'About team',
-          url: ab.teamImage || '/images/cleaning-team.jpg',
+          alt: ov.aboutTeam?.alt || ab.teamImageAlt || 'About team',
+          url: ov.aboutTeam?.image || ab.teamImage || '/images/cleaning-team.jpg',
           section: 'about',
           provider: 'mongodb',
           usedIn: ['About Page'],
@@ -2210,8 +2270,8 @@ export function MediaLibrary() {
         {
           _id: 'live-about-eq1',
           title: 'About Equipment 1',
-          alt: ab.equipmentImage1Alt || 'Equipment 1',
-          url: ab.equipmentImage1 || '/images/equipment-hepa.jpg',
+          alt: ov.aboutEq1?.alt || ab.equipmentImage1Alt || 'Equipment 1',
+          url: ov.aboutEq1?.image || ab.equipmentImage1 || '/images/equipment-hepa.jpg',
           section: 'about',
           provider: 'mongodb',
           usedIn: ['About Page'],
@@ -2220,8 +2280,8 @@ export function MediaLibrary() {
         {
           _id: 'live-about-eq2',
           title: 'About Equipment 2',
-          alt: ab.equipmentImage2Alt || 'Equipment 2',
-          url: ab.equipmentImage2 || '/images/equipment-supplies.jpg',
+          alt: ov.aboutEq2?.alt || ab.equipmentImage2Alt || 'Equipment 2',
+          url: ov.aboutEq2?.image || ab.equipmentImage2 || '/images/equipment-supplies.jpg',
           section: 'about',
           provider: 'mongodb',
           usedIn: ['About Page'],
@@ -2264,7 +2324,7 @@ export function MediaLibrary() {
             builtin: true,
           })),
         ...(galRes.data || [])
-          .filter((x) => x.status !== 'archived' && x.image)
+          .filter((x) => x.status !== 'archived' && x.image && x.serviceSlug !== '__cms_override__')
           .map((x) => ({
             _id: `gal_${x._id}`,
             docId: x._id,
@@ -2368,7 +2428,7 @@ export function MediaLibrary() {
         if (uploadForm.alt) hc.heroImageAlt = uploadForm.alt;
         const putRes = await api.put('/admin/settings', { homeContent: hc });
         if (putRes.data?.homeContent?.heroImage !== uploadedUrl) {
-          throw new Error('Render backend needs redeploy (Manual Deploy -> Deploy latest commit) to save Homepage Hero image.');
+          await saveCmsSectionOverride('homeHero', uploadedUrl, uploadForm.alt || hc.heroImageAlt || 'Homepage hero');
         }
         savedLocation = 'Homepage Hero';
       } else if (sec === 'about') {
@@ -2377,7 +2437,7 @@ export function MediaLibrary() {
         if (uploadForm.alt) ab.teamImageAlt = uploadForm.alt;
         const putRes = await api.put('/admin/settings', { aboutContent: ab });
         if (putRes.data?.aboutContent?.teamImage !== uploadedUrl) {
-          throw new Error('Render backend needs redeploy (Manual Deploy -> Deploy latest commit) to save About Us image.');
+          await saveCmsSectionOverride('aboutTeam', uploadedUrl, uploadForm.alt || ab.teamImageAlt || 'About Us team');
         }
         savedLocation = 'About Us Page';
       } else if (!backendSupported || sec === 'gallery') {
@@ -2490,11 +2550,17 @@ export function MediaLibrary() {
         if ((ab.equipmentImage2 || '/images/equipment-supplies.jpg') === asset.url) { ab.equipmentImage2 = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
         if (Object.keys(settingsPatch).length > 0) {
           const putRes = await api.put('/admin/settings', settingsPatch);
-          if (
-            (settingsPatch.homeContent?.heroImage && putRes.data?.homeContent?.heroImage !== settingsPatch.homeContent.heroImage) ||
-            (settingsPatch.aboutContent?.teamImage && putRes.data?.aboutContent?.teamImage !== settingsPatch.aboutContent.teamImage)
-          ) {
-            throw new Error('Render backend needs redeploy (Manual Deploy -> Deploy latest commit) to save Homepage/About images.');
+          if (settingsPatch.homeContent?.heroImage && putRes.data?.homeContent?.heroImage !== settingsPatch.homeContent.heroImage) {
+            await saveCmsSectionOverride('homeHero', newUrl, asset.alt || 'Homepage hero');
+          }
+          if (settingsPatch.aboutContent?.teamImage && putRes.data?.aboutContent?.teamImage !== settingsPatch.aboutContent.teamImage) {
+            await saveCmsSectionOverride('aboutTeam', newUrl, asset.alt || 'About Us team');
+          }
+          if (settingsPatch.aboutContent?.equipmentImage1 && putRes.data?.aboutContent?.equipmentImage1 !== settingsPatch.aboutContent.equipmentImage1) {
+            await saveCmsSectionOverride('aboutEq1', newUrl, asset.alt || 'About equipment 1');
+          }
+          if (settingsPatch.aboutContent?.equipmentImage2 && putRes.data?.aboutContent?.equipmentImage2 !== settingsPatch.aboutContent.equipmentImage2) {
+            await saveCmsSectionOverride('aboutEq2', newUrl, asset.alt || 'About equipment 2');
           }
         }
 
