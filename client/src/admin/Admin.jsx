@@ -458,21 +458,29 @@ function ImagePickerField({ label, value, onChange, section = 'other', onAltSugg
       fd.append('section', normalizeSection(section));
       fd.append('title', file.name.replace(/\.[^.]+$/, ''));
 
+      let uploaded = false;
       try {
-        const r = await api.post('/admin/upload', fd, {
+        await api.get('/admin/media/status');
+        const r = await api.post('/admin/media/upload', fd, {
           onUploadProgress: (ev) => {
             if (ev.total) setProgress(Math.round((ev.loaded / ev.total) * 100));
           },
         });
         onChange(r.data.url);
         if (onAltSuggest && r.data.asset?.alt) onAltSuggest(r.data.asset.alt);
+        uploaded = true;
       } catch (upErr) {
         if (upErr.response?.status === 404 || !upErr.response) {
           const dataUrl = await fileToCompressedDataUrl(file);
           onChange(dataUrl);
+          uploaded = true;
         } else {
           throw upErr;
         }
+      }
+      if (!uploaded) {
+        const dataUrl = await fileToCompressedDataUrl(file);
+        onChange(dataUrl);
       }
     } catch (er) {
       setErr(er.response?.data?.error || 'Upload failed. Ensure your backend has deployed latest upload support.');
@@ -2340,13 +2348,14 @@ export function MediaLibrary() {
         const hc = { ...(s.homeContent || {}) };
         const ab = { ...(s.aboutContent || {}) };
         const pc = { ...(s.pagesContent || {}) };
-        const existingMedia = Array.isArray(pc.customMedia) ? pc.customMedia : [];
+        const existingMedia = Array.isArray(pc.customMedia) ? pc.customMedia.filter((m) => m.replacesUrl !== asset.url) : [];
         pc.customMedia = [
           {
             _id: `cm_${Date.now()}`,
             title: asset.title || file.name.replace(/\.[^.]+$/, ''),
             alt: asset.alt || asset.title || '',
             url: newUrl,
+            replacesUrl: asset.url,
             section: normalizeSection(asset.section),
             provider: 'mongodb-settings',
             createdAt: new Date().toISOString(),
@@ -2354,13 +2363,13 @@ export function MediaLibrary() {
           ...existingMedia,
         ];
         const settingsPatch = { pagesContent: pc };
-        if (s.logo === asset.url) { settingsPatch.logo = newUrl; updatedCount++; }
-        if (s.favicon === asset.url) { settingsPatch.favicon = newUrl; updatedCount++; }
-        if (s.defaultOgImage === asset.url) { settingsPatch.defaultOgImage = newUrl; updatedCount++; }
-        if (hc.heroImage === asset.url) { hc.heroImage = newUrl; settingsPatch.homeContent = hc; updatedCount++; }
-        if (ab.teamImage === asset.url) { ab.teamImage = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
-        if (ab.equipmentImage1 === asset.url) { ab.equipmentImage1 = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
-        if (ab.equipmentImage2 === asset.url) { ab.equipmentImage2 = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
+        if ((s.logo || '/images/ritesh-logo.png') === asset.url) { settingsPatch.logo = newUrl; updatedCount++; }
+        if ((s.favicon || '/favicon.png') === asset.url) { settingsPatch.favicon = newUrl; updatedCount++; }
+        if ((s.defaultOgImage || '/images/hero-home.jpg') === asset.url) { settingsPatch.defaultOgImage = newUrl; updatedCount++; }
+        if ((hc.heroImage || '/images/hero-home.jpg') === asset.url) { hc.heroImage = newUrl; settingsPatch.homeContent = hc; updatedCount++; }
+        if ((ab.teamImage || '/images/cleaning-team.jpg') === asset.url) { ab.teamImage = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
+        if ((ab.equipmentImage1 || '/images/equipment-hepa.jpg') === asset.url) { ab.equipmentImage1 = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
+        if ((ab.equipmentImage2 || '/images/equipment-supplies.jpg') === asset.url) { ab.equipmentImage2 = newUrl; settingsPatch.aboutContent = ab; updatedCount++; }
         await api.put('/admin/settings', settingsPatch);
 
         const updates = [];
@@ -2413,7 +2422,9 @@ export function MediaLibrary() {
     return '/admin/sections';
   };
 
-  const allItems = [...assets, ...customMedia, ...BUILTIN_MEDIA_ASSETS];
+  const replacedSet = new Set(customMedia.map((m) => m.replacesUrl).filter(Boolean));
+  const visibleBuiltins = BUILTIN_MEDIA_ASSETS.filter((b) => !replacedSet.has(b.url));
+  const allItems = [...assets, ...customMedia, ...visibleBuiltins];
   const filtered = sectionFilter === 'all' ? allItems : allItems.filter((a) => a.section === sectionFilter);
 
   return (
