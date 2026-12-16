@@ -704,14 +704,9 @@ export function AdminLayout() {
 // -------------------------------------------------------------
 export function Dashboard() {
   const [d, setD] = useState(null);
-  const [mediaStatus, setMediaStatus] = useState(null);
 
   useEffect(() => {
     api.get('/admin/dashboard').then((r) => setD(r.data));
-    api
-      .get('/admin/media/status')
-      .then((r) => setMediaStatus(r.data))
-      .catch(() => setMediaStatus({ provider: 'unavailable', configured: false }));
   }, []);
 
   if (!d) return <p className="text-sm text-slate-500">Loading…</p>;
@@ -725,28 +720,11 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-navy-900">Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Manage your website content, enquiries, services, and photos from any device.
-          </p>
-        </div>
-        {mediaStatus && (
-          <div
-            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold border ${
-              mediaStatus.configured ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'
-            }`}
-          >
-            {mediaStatus.configured ? <Cloud size={15} /> : <HardDrive size={15} />}
-            Image Storage:{' '}
-            {mediaStatus.configured
-              ? 'Cloudinary Cloud Active'
-              : mediaStatus.provider === 'unavailable'
-                ? 'Media API Unavailable'
-                : 'Local Server Storage'}
-          </div>
-        )}
+      <div>
+        <h1 className="text-2xl font-bold text-navy-900">Dashboard</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Manage your website content, enquiries, services, and photos from any device.
+        </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
