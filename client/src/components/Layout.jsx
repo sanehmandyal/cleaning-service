@@ -1,8 +1,8 @@
 import { useState, useEffect, createContext, useContext } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Menu, X, Phone, MessageCircle, MapPin, Mail, Clock, ShieldCheck } from 'lucide-react';
+import { Menu, X, Phone, MessageCircle, MapPin, Mail, Clock, ShieldCheck, ChevronDown } from 'lucide-react';
 import { useApi } from '../hooks.js';
-import { defaultSettings } from '../data.js';
+import { defaultSettings, servicesData, areasData } from '../data.js';
 import { resolveImageUrl } from '../config/images.js';
 
 const SettingsCtx = createContext({});
@@ -26,7 +26,12 @@ const waLink = (n) => {
 
 export default function Layout() {
   const { data: s } = useApi('/public/settings');
+  const { data: svcsApi } = useApi('/public/services');
+  const { data: areasApi } = useApi('/public/areas');
   const [open, setOpen] = useState(false);
+  const [mobileDrop, setMobileDrop] = useState(null);
+  const navServices = (svcsApi && svcsApi.length > 0 ? svcsApi : servicesData).map((x) => [`/services/${x.slug}`, x.name]);
+  const navAreas = (areasApi && areasApi.length > 0 ? areasApi : areasData).map((x) => [`/locations/${x.slug}`, x.name]);
 
   const validApiSettings =
     s && s.businessName && !s.businessName.includes('placeholder') && s.businessName !== 'SparkleClean Pro' ? s : null;
@@ -104,16 +109,54 @@ export default function Layout() {
             </div>
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-5 lg:gap-6 md:flex">
-            {nav.map(([to, l]) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/'}
-                className={({ isActive }) => `text-sm font-semibold transition-colors hover:text-brand ${isActive ? 'text-brand' : 'text-slate-700'}`}
-              >
-                {l}
-              </NavLink>
-            ))}
+            {nav.map(([to, l]) => {
+              const dropItems = to === '/services' ? navServices : to === '/locations' ? navAreas : null;
+              if (!dropItems) {
+                return (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={to === '/'}
+                    className={({ isActive }) => `text-sm font-semibold transition-colors hover:text-brand ${isActive ? 'text-brand' : 'text-slate-700'}`}
+                  >
+                    {l}
+                  </NavLink>
+                );
+              }
+              return (
+                <div key={to} className="relative group">
+                  <NavLink
+                    to={to}
+                    className={({ isActive }) => `inline-flex items-center gap-1 py-2 text-sm font-semibold transition-colors hover:text-brand ${isActive ? 'text-brand' : 'text-slate-700'}`}
+                  >
+                    <span>{l}</span>
+                    <ChevronDown size={14} className="transition-transform duration-200 group-hover:rotate-180" />
+                  </NavLink>
+                  <div className="invisible opacity-0 translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-150 absolute left-0 top-full pt-1.5 z-50 w-64">
+                    <div className="rounded-2xl border border-blue-100 bg-white/95 backdrop-blur-xl p-2 shadow-xl">
+                      <Link
+                        to={to}
+                        className="block rounded-xl px-3 py-2 text-xs font-bold uppercase tracking-wider text-brand hover:bg-brand-50"
+                      >
+                        All {l}
+                      </Link>
+                      <div className="my-1 border-t border-slate-100" />
+                      {dropItems.map(([subTo, subLabel]) => (
+                        <NavLink
+                          key={subTo}
+                          to={subTo}
+                          className={({ isActive }) =>
+                            `block rounded-xl px-3 py-2 text-xs font-medium transition-colors ${isActive ? 'bg-brand-50 text-brand font-semibold' : 'text-slate-700 hover:bg-slate-50 hover:text-brand'}`
+                          }
+                        >
+                          {subLabel}
+                        </NavLink>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
             <Link to="/book-cleaning" className="btn btn-primary !py-2 !px-4 text-xs whitespace-nowrap">
               Book a Cleaning
             </Link>
@@ -129,17 +172,62 @@ export default function Layout() {
         </div>
         {open && (
           <nav aria-label="Mobile" className="border-t border-blue-100 bg-white/95 backdrop-blur-xl px-4 pb-4 md:hidden">
-            {nav.map(([to, l]) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/'}
-                onClick={() => setOpen(false)}
-                className={({ isActive }) => `block py-2.5 text-base font-semibold ${isActive ? 'text-brand' : 'text-navy-900'}`}
-              >
-                {l}
-              </NavLink>
-            ))}
+            {nav.map(([to, l]) => {
+              const dropItems = to === '/services' ? navServices : to === '/locations' ? navAreas : null;
+              if (!dropItems) {
+                return (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={to === '/'}
+                    onClick={() => setOpen(false)}
+                    className={({ isActive }) => `block py-2.5 text-base font-semibold ${isActive ? 'text-brand' : 'text-navy-900'}`}
+                  >
+                    {l}
+                  </NavLink>
+                );
+              }
+              const isDropOpen = mobileDrop === to;
+              return (
+                <div key={to} className="border-b border-slate-100/80 last:border-b-0">
+                  <div className="flex items-center justify-between">
+                    <NavLink
+                      to={to}
+                      onClick={() => setOpen(false)}
+                      className={({ isActive }) => `block py-2.5 text-base font-semibold flex-1 ${isActive ? 'text-brand' : 'text-navy-900'}`}
+                    >
+                      {l}
+                    </NavLink>
+                    <button
+                      type="button"
+                      onClick={() => setMobileDrop(isDropOpen ? null : to)}
+                      aria-expanded={isDropOpen}
+                      aria-label={`Toggle ${l} submenu`}
+                      className="p-2.5 text-slate-600 hover:text-brand"
+                    >
+                      <ChevronDown size={18} className={`transition-transform ${isDropOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                  </div>
+                  {isDropOpen && (
+                    <div className="pl-3 pb-2 space-y-1">
+                      {dropItems.map(([subTo, subLabel]) => (
+                        <NavLink
+                          key={subTo}
+                          to={subTo}
+                          onClick={() => {
+                            setOpen(false);
+                            setMobileDrop(null);
+                          }}
+                          className={({ isActive }) => `block py-1.5 text-sm ${isActive ? 'text-brand font-semibold' : 'text-slate-600'}`}
+                        >
+                          {subLabel}
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
             <Link to="/book-cleaning" onClick={() => setOpen(false)} className="btn btn-primary mt-2 w-full">
               Book a Cleaning
             </Link>

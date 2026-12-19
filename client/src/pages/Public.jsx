@@ -2254,6 +2254,7 @@ export function Services() {
   const pg = st.pagesContent?.servicesPage || defaultPagesContent.servicesPage;
   const { data, loading } = useApi('/public/services');
   const [cat, setCat] = useState('all');
+  const servicesList = (data && data.length > 0) ? data : servicesData;
   const svTitle = `Cleaning Services | ${st.businessName || 'Ritesh Cleaning Service'}`;
   const origin = getSiteOrigin();
   usePageMeta(svTitle, pg.heroSubtitle, {
@@ -2265,7 +2266,7 @@ export function Services() {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
         name: 'Cleaning Services in Chandigarh Tricity',
-        itemListElement: (list || []).map((x, idx) => ({
+        itemListElement: servicesList.map((x, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
           name: x.name,
@@ -2275,7 +2276,6 @@ export function Services() {
     ],
   });
 
-  const servicesList = (data && data.length > 0) ? data : servicesData;
   const filtered = servicesList.filter((s) => (cat === 'all' ? true : s.category === cat));
 
   return (
@@ -2505,7 +2505,7 @@ export function Areas() {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
         name: 'Chandigarh Tricity Service Locations',
-        itemListElement: (list || []).map((x, idx) => ({
+        itemListElement: areasList.map((x, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
           name: x.name,
@@ -2857,7 +2857,7 @@ export function Blog() {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
         name: 'Cleaning Guides & Articles',
-        itemListElement: (list || []).map((x, idx) => ({
+        itemListElement: blogList.map((x, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
           name: x.title,
