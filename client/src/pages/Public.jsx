@@ -41,7 +41,7 @@ import { useSettings } from '../components/Layout.jsx';
 import { Loading, Missing, Breadcrumbs, Faqs, Checklist, Paragraphs, Img, SmartImage, EnquiryForm, StarRating } from '../components/Shared.jsx';
 import { servicesData, areasData, blogData, defaultHomeContent, defaultAboutContent, defaultPagesContent } from '../data.js';
 
-const getSiteOrigin = () => (typeof window !== 'undefined' ? window.location.origin : 'https://riteshcleaningservice.in');
+const getSiteOrigin = () => (typeof window !== 'undefined' ? window.location.origin : 'https://www.riteshcleaningservice.in');
 
 const buildBreadcrumbSchema = (origin, items) => ({
   '@context': 'https://schema.org',
@@ -54,9 +54,9 @@ const buildBreadcrumbSchema = (origin, items) => ({
   })),
 });
 
-const buildWebPageSchema = (origin, name, description, path) => ({
+const buildWebPageSchema = (origin, name, description, path, type = 'WebPage') => ({
   '@context': 'https://schema.org',
-  '@type': 'WebPage',
+  '@type': type,
   name,
   description: description || '',
   url: `${origin}${path}`,
@@ -1446,14 +1446,16 @@ export function Home() {
   const promo = hc.promoBanner || {};
   const cta = hc.ctaBanner || defaultHomeContent.ctaBanner;
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://riteshcleaningservice.in';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.riteshcleaningservice.in';
   const brand = st.businessName || 'Ritesh Cleaning Service';
+  const sameAs = Object.values(st.social || {}).filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u));
 
   usePageMeta(
     st.homeMetaTitle || `${brand} | ${st.tagline || 'Chandigarh Tricity Cleaning'}`,
     st.homeMetaDescription || st.tagline,
     {
       canonical: `${origin}/`,
+      keywords: 'cleaning services in Chandigarh, Ritesh Cleaning Service, glass cleaning Chandigarh, silicone sealing Chandigarh, water tank cleaning Chandigarh, home deep cleaning Mohali Zirakpur Kharar Derabassi',
       ogImage: st.defaultOgImage || hc.heroImage || '/images/hero-home.jpg',
       schemas: [
         { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${origin}/#website`, name: brand, url: `${origin}/` },
@@ -1479,6 +1481,7 @@ export function Home() {
           },
           areaServed: ['Chandigarh', 'Mohali', 'Zirakpur', 'Kharar', 'Derabassi'].map((city) => ({ '@type': 'City', name: city })),
           hasMap: 'https://www.google.com/maps/search/?api=1&query=Pushpa+Complex+Sector+49B+House+1161+Chandigarh',
+          ...(sameAs.length ? { sameAs } : {}),
         },
       ],
     }
@@ -1817,8 +1820,9 @@ export function AboutPage() {
   const abDesc = ab.heroSubtitle || 'Learn about Ritesh Cleaning Service in Chandigarh Sector 49B and our glass, water tank, home and commercial cleaning services.';
   const origin = getSiteOrigin();
   usePageMeta(abTitle, abDesc, {
+    keywords: 'about Ritesh Cleaning Service, cleaning company Sector 49B Chandigarh, Tricity cleaning specialists',
     schemas: [
-      buildWebPageSchema(origin, abTitle, abDesc, '/about'),
+      buildWebPageSchema(origin, abTitle, abDesc, '/about', 'AboutPage'),
       buildBreadcrumbSchema(origin, [['/', 'Home'], ['/about', 'About Us']]),
     ],
   });
@@ -1948,6 +1952,7 @@ export function PricingPage() {
   const prTitle = `Packages & Quotations | ${st.businessName || 'Ritesh Cleaning Service'}`;
   const origin = getSiteOrigin();
   usePageMeta(prTitle, pg.heroSubtitle, {
+    keywords: 'cleaning service prices Chandigarh, cleaning packages Mohali Zirakpur, deep cleaning quotation Chandigarh',
     schemas: [
       buildWebPageSchema(origin, prTitle, pg.heroSubtitle, '/pricing'),
       buildBreadcrumbSchema(origin, [['/', 'Home'], ['/pricing', 'Packages & Quotations']]),
@@ -2094,6 +2099,7 @@ export function WhyChooseUsPage() {
   const wcuTitle = `Why Choose Us | ${st.businessName || 'Ritesh Cleaning Service'}`;
   const origin = getSiteOrigin();
   usePageMeta(wcuTitle, pg.heroSubtitle, {
+    keywords: 'why choose Ritesh Cleaning Service, HEPA vacuum cleaning Chandigarh, neutral cure silicone sealing',
     schemas: [
       buildWebPageSchema(origin, wcuTitle, pg.heroSubtitle, '/why-choose-us'),
       buildBreadcrumbSchema(origin, [['/', 'Home'], ['/why-choose-us', 'Why Choose Us']]),
@@ -2251,9 +2257,21 @@ export function Services() {
   const svTitle = `Cleaning Services | ${st.businessName || 'Ritesh Cleaning Service'}`;
   const origin = getSiteOrigin();
   usePageMeta(svTitle, pg.heroSubtitle, {
+    keywords: 'cleaning services Chandigarh, glass cleaning, glass repair, silicone sealing, water tank cleaning, residential cleaning, commercial office cleaning',
     schemas: [
       buildWebPageSchema(origin, svTitle, pg.heroSubtitle, '/services'),
       buildBreadcrumbSchema(origin, [['/', 'Home'], ['/services', 'Services']]),
+      {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: 'Cleaning Services in Chandigarh Tricity',
+        itemListElement: (list || []).map((x, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: x.name,
+          url: `${origin}/services/${x.slug}`,
+        })),
+      },
     ],
   });
 
@@ -2307,7 +2325,7 @@ export function ServiceDetail() {
   const all = (allApi && allApi.length > 0) ? allApi : servicesData;
   const areas = (areasApi && areasApi.length > 0) ? areasApi : areasData;
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://riteshcleaningservice.in';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.riteshcleaningservice.in';
   const serviceSchemas = s
     ? [
         buildWebPageSchema(origin, s.metaTitle || `${s.name} | Ritesh Cleaning Service`, s.metaDescription || s.summary, `/services/${s.slug}`),
@@ -2479,9 +2497,21 @@ export function Areas() {
   const locListTitle = `Chandigarh Tricity Service Locations | ${st.businessName || 'Ritesh Cleaning Service'}`;
   const origin = getSiteOrigin();
   usePageMeta(locListTitle, pg.heroSubtitle, {
+    keywords: 'cleaning services Chandigarh, cleaning services Mohali, cleaning services Zirakpur, cleaning services Kharar, cleaning services Derabassi',
     schemas: [
       buildWebPageSchema(origin, locListTitle, pg.heroSubtitle, '/locations'),
       buildBreadcrumbSchema(origin, [['/', 'Home'], ['/locations', 'Locations']]),
+      {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: 'Chandigarh Tricity Service Locations',
+        itemListElement: (list || []).map((x, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: x.name,
+          url: `${origin}/locations/${x.slug}`,
+        })),
+      },
     ],
   });
 
@@ -2538,7 +2568,7 @@ export function AreaDetail() {
   const a = aApi || areasData.find((x) => x.slug === slug);
   const svcs = (svcsApi && svcsApi.length > 0) ? svcsApi : servicesData;
   const areas = (areasApi && areasApi.length > 0) ? areasApi : areasData;
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://riteshcleaningservice.in';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.riteshcleaningservice.in';
   const locSchemas = a
     ? [
         buildWebPageSchema(origin, a.metaTitle || `Cleaning Services in ${a.name} | Ritesh Cleaning Service`, a.metaDescription || a.intro, `/locations/${a.slug}`),
@@ -2653,6 +2683,7 @@ export function Gallery() {
   const galTitle = `Project Gallery | ${st.businessName || 'Ritesh Cleaning Service'}`;
   const origin = getSiteOrigin();
   usePageMeta(galTitle, pg.heroSubtitle, {
+    keywords: 'cleaning gallery Chandigarh, glass cleaning work photos, water tank cleaning photos Tricity',
     schemas: [
       buildWebPageSchema(origin, galTitle, pg.heroSubtitle, '/gallery'),
       buildBreadcrumbSchema(origin, [['/', 'Home'], ['/gallery', 'Gallery']]),
@@ -2729,6 +2760,7 @@ export function Reviews() {
   const revTitle = `Client Reviews | ${st.businessName || 'Ritesh Cleaning Service'}`;
   const origin = getSiteOrigin();
   usePageMeta(revTitle, pg.heroSubtitle, {
+    keywords: 'Ritesh Cleaning Service reviews, customer feedback Chandigarh cleaning services',
     schemas: [
       buildWebPageSchema(origin, revTitle, pg.heroSubtitle, '/reviews'),
       buildBreadcrumbSchema(origin, [['/', 'Home'], ['/reviews', 'Reviews']]),
@@ -2817,9 +2849,21 @@ export function Blog() {
   const blogTitle = `Cleaning Guides | ${st.businessName || 'Ritesh Cleaning Service'}`;
   const origin = getSiteOrigin();
   usePageMeta(blogTitle, pg.heroSubtitle, {
+    keywords: 'cleaning tips Chandigarh, glass maintenance guide, water tank cleaning guide, office cleaning checklist',
     schemas: [
       buildWebPageSchema(origin, blogTitle, pg.heroSubtitle, '/blog'),
       buildBreadcrumbSchema(origin, [['/', 'Home'], ['/blog', 'Blog']]),
+      {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: 'Cleaning Guides & Articles',
+        itemListElement: (list || []).map((x, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: x.title,
+          url: `${origin}/blog/${x.slug}`,
+        })),
+      },
     ],
   });
 
@@ -2875,7 +2919,7 @@ export function BlogPost() {
   const { data: svcsApi } = useApi('/public/services');
   const p = pApi || blogData.find((x) => x.slug === slug);
   const svcs = (svcsApi && svcsApi.length > 0) ? svcsApi : servicesData;
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://riteshcleaningservice.in';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.riteshcleaningservice.in';
   const blogSchema = p
     ? [
         buildWebPageSchema(origin, p.metaTitle || p.title, p.metaDescription || p.excerpt, `/blog/${p.slug}`),
@@ -2967,14 +3011,20 @@ export function FaqsPage() {
 
   const faqTitle = `FAQs | ${st.businessName || 'Ritesh Cleaning Service'}`;
   const origin = getSiteOrigin();
+  const allFaqItems = [
+    ...generalFaqs,
+    ...(data || []).flatMap((s) => s.faqs || []),
+  ].filter((f, idx, arr) => f?.q && f?.a && arr.findIndex((x) => x.q === f.q) === idx);
+
   usePageMeta(faqTitle, pg.heroSubtitle, {
+    keywords: 'cleaning service FAQs Chandigarh, glass cleaning cost Chandigarh, water tank cleaning questions, how to book cleaning Tricity',
     schemas: [
       buildWebPageSchema(origin, faqTitle, pg.heroSubtitle, '/faqs'),
       buildBreadcrumbSchema(origin, [['/', 'Home'], ['/faqs', 'FAQs']]),
       {
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
-        mainEntity: generalFaqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+        mainEntity: allFaqItems.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
       },
     ],
   });
@@ -3013,8 +3063,9 @@ export function Contact() {
   const contactTitle = `Contact ${s.businessName || 'Ritesh Cleaning Service'}`;
   const origin = getSiteOrigin();
   usePageMeta(contactTitle, pg.heroSubtitle, {
+    keywords: 'contact Ritesh Cleaning Service, Sector 49B Chandigarh cleaning phone 8264495171, WhatsApp cleaning booking Tricity',
     schemas: [
-      buildWebPageSchema(origin, contactTitle, pg.heroSubtitle, '/contact'),
+      buildWebPageSchema(origin, contactTitle, pg.heroSubtitle, '/contact', 'ContactPage'),
       buildBreadcrumbSchema(origin, [['/', 'Home'], ['/contact', 'Contact']]),
     ],
   });
@@ -3077,6 +3128,9 @@ export function FormPage({ type }) {
   const formPath = type === 'booking' ? '/book-cleaning' : '/get-a-quote';
   const origin = getSiteOrigin();
   usePageMeta(pg.heroTitle, pg.heroSubtitle, {
+    keywords: type === 'booking'
+      ? 'book cleaning service Chandigarh, online cleaning booking Mohali Zirakpur Kharar'
+      : 'free cleaning quote Chandigarh, glass cleaning estimate, water tank cleaning quotation Tricity',
     schemas: [
       buildWebPageSchema(origin, pg.heroTitle, pg.heroSubtitle, formPath),
       buildBreadcrumbSchema(origin, [['/', 'Home'], [formPath, pg.heroTitle || (type === 'booking' ? 'Book Cleaning' : 'Get a Quote')]]),

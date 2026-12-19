@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { api } from './api.js';
 
 let lastKnownVersion = null;
-const DEFAULT_SITE_URL = 'https://riteshcleaningservice.in';
+const DEFAULT_SITE_URL = 'https://www.riteshcleaningservice.in';
 
 export function useApi(url, deps = []) {
   const [state, set] = useState({ data: null, loading: true, error: null });
@@ -155,6 +155,7 @@ export function usePageMeta(title, description, opts = {}) {
     if (ogType === 'article' && (updatedAt || publishedAt)) setMetaTag('property', 'article:modified_time', new Date(updatedAt || publishedAt).toISOString());
 
     setMetaTag('name', 'twitter:card', 'summary_large_image');
+    setMetaTag('name', 'twitter:url', resolvedCanonical);
     setMetaTag('name', 'twitter:title', ogTitle || resolvedTitle);
     if (ogDescription || resolvedDesc) setMetaTag('name', 'twitter:description', ogDescription || resolvedDesc);
     if (resolvedOgImg) setMetaTag('name', 'twitter:image', resolvedOgImg);

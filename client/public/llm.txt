@@ -2,7 +2,7 @@
 
 > Professional residential, commercial, glass cleaning, glass repair & silicone sealing, and mechanized water tank cleaning specialists serving Chandigarh Tricity.
 
-- **Canonical Website**: https://riteshcleaningservice.in/
+- **Canonical Website**: https://www.riteshcleaningservice.in/
 - **Location**: Pushpa Complex, Sector 49B, House No. 1161, Chandigarh
 - **Contact**: +91 8264495171
-- **Full AI Context Document**: https://riteshcleaningservice.in/llms.txt
+- **Full AI Context Document**: https://www.riteshcleaningservice.in/llms.txt
